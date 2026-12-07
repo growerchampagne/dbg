@@ -146,6 +146,12 @@ h1,h2,h3{font-family:Cinzel,Georgia,serif;font-weight:700;line-height:1.06;text-
 .hero h1{color:var(--ink)!important}
 .hero .kicker{color:var(--gold)!important;letter-spacing:.04em}
 .hero .lede{color:var(--mute)!important}
+.mapsheet .door.soon{background:rgba(244,236,214,.9)!important;border:1.5px dashed #9a6c14!important;box-shadow:none!important;cursor:pointer}
+.leaf.mini{width:min(440px,100%);text-align:center}
+.leaf.mini .lead.tz{margin:6px 0 14px}
+.leaf.mini .lead.tz::before,.leaf.mini .lead.tz::after{content:none}
+.leaf.mini .when2{margin:0 0 6px;color:var(--gold);font-size:16px}
+.leaf.mini .when2 .lock{width:13px;height:13px;vertical-align:-1px;margin-right:6px}
 </style>
 <main class="band">
   <div class="wrap">
@@ -401,7 +407,7 @@ function render(){
     const o=isOpen(n),r=false;
     const cls=['door',n===nx?'soon':'',span[n]||'',n===todayN?'today':'',r?'read':''].join(' ');
     const sub=!o?(n===nx?`<span class="tt">${esc(T[n-1])}</span><span class="when">${lock}${nextLbl(n)}</span><span class="whenS">${lock}${String(openAt(n).getHours()).padStart(2,'0')}.00</span>`:''):(r||n===24?esc(T[n-1]):(n===todayN?'Dagens lucka':'Öppna'));
-    return `<button class="${cls}" data-n="${n}" ${o?'':'disabled'} aria-label="Lucka ${n}${o?': '+esc(T[n-1]):(n===nx?', '+nextLbl(n).toLowerCase():', stängd')}">${r?seal:''}<span class="n">${n}</span><span class="s">${sub}</span></button>`;
+    return `<button class="${cls}" data-n="${n}" ${o||n===nx?'':'disabled'} aria-label="Lucka ${n}${o?': '+esc(T[n-1]):(n===nx?', '+nextLbl(n).toLowerCase():', stängd')}">${r?seal:''}<span class="n">${n}</span><span class="s">${sub}</span></button>`;
   }).join('');
   const openN=Array.from({length:24},(_,i)=>i+1).filter(isOpen).length;
   }
@@ -411,7 +417,17 @@ function line(l){
   const p=P[who]||{c:'',r:''};
   return `<li class="ln${hl?' hl':''}" style="--c:${p.c}"><div><div class="who">${esc(who)}${p.r?`<small>${esc(p.r)}</small>`:''}</div><p class="say">${esc(say)}</p></div></li>`;
 }
+let teaserMode=false;
+function teaser(n){
+  cur=n;teaserMode=true;leaf.classList.add('mini');
+  leaf.innerHTML=`<div class="hd"><span class="ch">Snart</span><button class="x" id="cl" aria-label="Stäng">×</button></div>
+  <div class="nr">Lucka ${n}</div>
+  <h2 class="lead tz">${esc(T[n-1])}</h2>
+  <p class="when2">${lock}${nextLbl(n)}</p>`;
+  sheet.classList.add('on');document.getElementById('cl').focus({preventScroll:true});
+}
 function show(n){
+  teaserMode=false;leaf.classList.remove('mini');
   cur=n;const d=D[n-1];
   if(!read.includes(n)){read.push(n);try{localStorage.setItem(KEY,JSON.stringify(read))}catch(e){}}
   const prev=n>1&&isOpen(n-1),next=n<24&&isOpen(n+1);
@@ -425,11 +441,11 @@ function show(n){
   document.getElementById('cl').focus({preventScroll:true});
   render();
 }
-function close(){sheet.classList.remove('on');const b=grid.querySelector(`[data-n="${cur}"]`);cur=0;if(b)b.focus()}
-grid.addEventListener('click',e=>{const b=e.target.closest('.door');if(b&&!b.disabled)show(+b.dataset.n)});
+function close(){sheet.classList.remove('on');teaserMode=false;const b=grid.querySelector(`[data-n="${cur}"]`);cur=0;if(b)b.focus()}
+grid.addEventListener('click',e=>{const b=e.target.closest('.door');if(!b||b.disabled)return;const n=+b.dataset.n;if(isOpen(n))show(n);else if(n===nextN())teaser(n)});
 leaf.addEventListener('click',e=>{const id=e.target.id;if(id==='cl')close();if(id==='pv'&&cur>1&&isOpen(cur-1))show(cur-1);if(id==='nx'&&cur<24&&isOpen(cur+1))show(cur+1);if(id==='nx'&&cur===24)close()});
 sheet.addEventListener('click',e=>{if(e.target===sheet)close()});
-document.addEventListener('keydown',e=>{if(!cur)return;if(e.key==='Escape')close();if(e.key==='ArrowRight'&&cur<24&&isOpen(cur+1))show(cur+1);if(e.key==='ArrowLeft'&&cur>1&&isOpen(cur-1))show(cur-1)});
+document.addEventListener('keydown',e=>{if(!cur)return;if(e.key==='Escape')close();if(teaserMode)return;if(e.key==='ArrowRight'&&cur<24&&isOpen(cur+1))show(cur+1);if(e.key==='ArrowLeft'&&cur>1&&isOpen(cur-1))show(cur-1)});
 window.addEventListener('hashchange',()=>location.reload());
 if(document.getElementById('stars'))document.getElementById('stars').innerHTML=Array.from({length:60},(_,i)=>{const x=(i*197)%1200,y=(i*83)%150+6,r=(i%5===0)?1.6:0.9;return `<circle cx="${x}" cy="${y}" r="${r}" opacity="${(.4+((i*37)%60)/100).toFixed(2)}"/>`}).join('');
 render();
