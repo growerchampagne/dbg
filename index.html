@@ -132,11 +132,6 @@ h1,h2,h3{font-family:Cinzel,Georgia,serif;font-weight:700;line-height:1.06;text-
  .mapsheet{border-radius:8px}
  .mapsheet .door .n{font-size:clamp(14px,4.4vw,22px);padding:.1em .35em}
  .mapsheet .door.big .n{font-size:clamp(24px,8vw,40px)}
- .mapsheet .door .s{display:none}
- .mapsheet .door.soon .s{display:block;font-size:10px}
- .mapsheet .door.soon .tt{display:none}
- .mapsheet .door.soon .when{display:none}
- .mapsheet .door.soon .whenS{display:block;font-size:11px;color:#7a5512}
  .mapsheet .door{gap:2px;border-radius:4px}
 }
 .hero{padding-top:28px!important;padding-bottom:22px!important;min-height:0!important}
@@ -152,6 +147,15 @@ h1,h2,h3{font-family:Cinzel,Georgia,serif;font-weight:700;line-height:1.06;text-
 .leaf.mini .lead.tz::before,.leaf.mini .lead.tz::after{content:none}
 .leaf.mini .when2{margin:0 0 6px;color:var(--gold);font-size:16px}
 .leaf.mini .when2 .lock{width:13px;height:13px;vertical-align:-1px;margin-right:6px}
+.mapsheet .door{container-type:size;overflow:hidden}
+.mapsheet .door.soon{justify-content:center;padding:6px 8px 6px}
+.mapsheet .door.soon .n{position:absolute;top:5px;left:6px;font-size:clamp(15px,1.8vw,22px);line-height:1;padding:.15em .4em;background:rgba(154,108,20,.14);border-radius:999px}
+.mapsheet .door.soon .s{max-width:none}
+.door.soon .whenS{white-space:nowrap}
+@container (max-width:72px){.door.soon .whenS .lock{display:none}.door.soon .s{margin-top:18px}.door.soon .n{font-size:13px;top:3px;left:3px}}
+@container (max-height:120px){.door.soon .when{display:none}.door.soon .whenS{display:block;font-size:12px;color:#7a5512}.door.soon .tt{font-size:14px}}
+@container (max-height:78px) or (max-width:100px){.door.soon .tt{display:none}.door.soon .s{margin-top:14px}}
+@container (max-height:95px) or (max-width:95px){.door:not(.soon) .s{display:none}.door.soon .whenS{font-size:10.5px}}
 </style>
 <main class="band">
   <div class="wrap">
