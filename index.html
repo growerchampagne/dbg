@@ -400,7 +400,7 @@ function nextLbl(n){
   const days=Math.round((d1-d0)/864e5);
   return days===0?'Kan öppnas kl. '+hh:days===1?'Kan öppnas i morgon kl. '+hh:'Kan öppnas '+t.getDate()+' dec kl. '+hh;
 }
-setInterval(()=>{now=new Date();calcToday();render()},20000);
+setInterval(()=>{now=new Date();calcToday();render();if(teaserMode&&cur&&isOpen(cur)){const w=leaf.querySelector('.when2');if(w&&!w.dataset.ready){w.dataset.ready=1;w.innerHTML=`<button class="btn" id="op">Öppna lucka ${cur} →</button>`}}},20000);
 function render(){
   const nx=nextN();
   grid.innerHTML=order.map(n=>{
@@ -443,7 +443,7 @@ function show(n){
 }
 function close(){sheet.classList.remove('on');teaserMode=false;const b=grid.querySelector(`[data-n="${cur}"]`);cur=0;if(b)b.focus()}
 grid.addEventListener('click',e=>{const b=e.target.closest('.door');if(!b||b.disabled)return;const n=+b.dataset.n;if(isOpen(n))show(n);else if(n===nextN())teaser(n)});
-leaf.addEventListener('click',e=>{const id=e.target.id;if(id==='cl')close();if(id==='pv'&&cur>1&&isOpen(cur-1))show(cur-1);if(id==='nx'&&cur<24&&isOpen(cur+1))show(cur+1);if(id==='nx'&&cur===24)close()});
+leaf.addEventListener('click',e=>{const id=e.target.id;if(id==='cl')close();if(id==='op'&&isOpen(cur))show(cur);if(id==='pv'&&cur>1&&isOpen(cur-1))show(cur-1);if(id==='nx'&&cur<24&&isOpen(cur+1))show(cur+1);if(id==='nx'&&cur===24)close()});
 sheet.addEventListener('click',e=>{if(e.target===sheet)close()});
 document.addEventListener('keydown',e=>{if(!cur)return;if(e.key==='Escape')close();if(teaserMode)return;if(e.key==='ArrowRight'&&cur<24&&isOpen(cur+1))show(cur+1);if(e.key==='ArrowLeft'&&cur>1&&isOpen(cur-1))show(cur-1)});
 window.addEventListener('hashchange',()=>location.reload());
