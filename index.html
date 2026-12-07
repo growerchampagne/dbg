@@ -439,8 +439,8 @@ function render(){
   const nx=nextN();
   grid.innerHTML=order.map(n=>{
     const o=isOpen(n),r=read.includes(n),u=o&&!r;
-    const cls=['door',n===nx?'soon':'',span[n]||'',n===todayN?'today':'',r?'read':'',u?'unread':''].join(' ');
-    const sub=!o?(n===nx?`<span class="tt">${esc(T[n-1])}</span><span class="when">${lock}${nextLbl(n)}</span><span class="whenS">${lock}${String(openAt(n).getHours()).padStart(2,'0')}.00</span>`:''):(u?(n===todayN?'<span class="pill"><span class="pl">Dagens lucka</span><span class="ps">Idag</span></span>':'<span class="pill">Öppna</span>'):(n===todayN?'Dagens lucka':'Öppna'));
+    const cls=['door',n===nx?'soon':'',span[n]||'',r?'read':'',u?'unread':''].join(' ');
+    const sub=!o?(n===nx?`<span class="tt">${esc(T[n-1])}</span><span class="when">${lock}${nextLbl(n)}</span><span class="whenS">${lock}${String(openAt(n).getHours()).padStart(2,'0')}.00</span>`:''):(u?'<span class="pill">Öppna</span>':'');
     return `<button class="${cls}" data-n="${n}" ${o||n===nx?'':'disabled'} aria-label="Lucka ${n}${o?': '+esc(T[n-1]):(n===nx?', '+nextLbl(n).toLowerCase():', stängd')}"><span class="n">${n}</span><span class="s">${sub}</span></button>`;
   }).join('');
   const openN=Array.from({length:24},(_,i)=>i+1).filter(isOpen).length;
