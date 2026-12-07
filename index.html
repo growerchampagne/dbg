@@ -175,6 +175,21 @@ h1,h2,h3{font-family:Cinzel,Georgia,serif;font-weight:700;line-height:1.06;text-
 /* Öppnade luckor: bilden bortriven, ljus pappersyta med streckad kant */
 .mapsheet .door:not(:disabled):not(.soon){background:rgba(244,236,214,.9)!important;border:1.5px dashed rgba(122,85,18,.75)!important;box-shadow:none!important}
 .mapsheet .door.today:not(.soon){box-shadow:inset 0 0 0 2px #a8322b!important;border-color:#a8322b!important}
+
+/* Öppningsbar men oläst: ser stängd ut tills man tittat */
+.mapsheet .door.unread:not(:disabled):not(.soon){background:transparent!important;border:1.5px dashed rgba(59,47,34,.55)!important;box-shadow:none!important;gap:6px}
+.mapsheet .door.unread .n{background:rgba(244,236,214,.9)!important;box-shadow:0 0 0 1px rgba(90,70,48,.35)!important;padding:.14em .42em;border-radius:999px;margin-top:-6px}
+.mapsheet .door.unread .s{display:block!important}
+.mapsheet .door .pill{display:inline-block;white-space:nowrap;font-size:12px;color:#fbf6ea;background:#4f6b3a;border-radius:999px;padding:2px 10px;box-shadow:0 1px 2px rgba(0,0,0,.25)}
+.mapsheet .door.today.unread:not(:disabled):not(.soon){border:1.5px dashed rgba(59,47,34,.55)!important;box-shadow:none!important}
+.mapsheet .door.today.unread .n{color:#a8322b}
+.mapsheet .door.today .pill{background:#a8322b}
+.mapsheet .door.read .n{color:#3b2f22}.mapsheet .door.read.today .n{color:#a8322b}
+.mapsheet .door.read .s{color:#4a3a28}
+@media(max-width:700px){.mapsheet .door.unread .n{margin-top:-2px}.mapsheet .door .pill{font-size:10px;padding:1px 7px}}
+@container (max-width:130px){.door .pill .pl{display:none}}
+.door .pill .ps{display:none}@container (max-width:130px){.door .pill .ps{display:inline}}
+@container (max-width:72px){.door .pill{font-size:9px!important;padding:1px 5px!important}}
 </style>
 <main class="band">
   <div class="wrap">
@@ -423,10 +438,10 @@ setInterval(()=>{const was=nextN();now=new Date();calcToday();render();if(cur&&s
 function render(){
   const nx=nextN();
   grid.innerHTML=order.map(n=>{
-    const o=isOpen(n),r=false;
-    const cls=['door',n===nx?'soon':'',span[n]||'',n===todayN?'today':'',r?'read':''].join(' ');
-    const sub=!o?(n===nx?`<span class="tt">${esc(T[n-1])}</span><span class="when">${lock}${nextLbl(n)}</span><span class="whenS">${lock}${String(openAt(n).getHours()).padStart(2,'0')}.00</span>`:''):(r||n===24?esc(T[n-1]):(n===todayN?'Dagens lucka':'Öppna'));
-    return `<button class="${cls}" data-n="${n}" ${o||n===nx?'':'disabled'} aria-label="Lucka ${n}${o?': '+esc(T[n-1]):(n===nx?', '+nextLbl(n).toLowerCase():', stängd')}">${r?seal:''}<span class="n">${n}</span><span class="s">${sub}</span></button>`;
+    const o=isOpen(n),r=read.includes(n),u=o&&!r;
+    const cls=['door',n===nx?'soon':'',span[n]||'',n===todayN?'today':'',r?'read':'',u?'unread':''].join(' ');
+    const sub=!o?(n===nx?`<span class="tt">${esc(T[n-1])}</span><span class="when">${lock}${nextLbl(n)}</span><span class="whenS">${lock}${String(openAt(n).getHours()).padStart(2,'0')}.00</span>`:''):(u?(n===todayN?'<span class="pill"><span class="pl">Dagens lucka</span><span class="ps">Idag</span></span>':'<span class="pill">Öppna</span>'):(n===todayN?'Dagens lucka':'Öppna'));
+    return `<button class="${cls}" data-n="${n}" ${o||n===nx?'':'disabled'} aria-label="Lucka ${n}${o?': '+esc(T[n-1]):(n===nx?', '+nextLbl(n).toLowerCase():', stängd')}"><span class="n">${n}</span><span class="s">${sub}</span></button>`;
   }).join('');
   const openN=Array.from({length:24},(_,i)=>i+1).filter(isOpen).length;
   }
