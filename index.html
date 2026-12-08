@@ -190,6 +190,8 @@ h1,h2,h3{font-family:Cinzel,Georgia,serif;font-weight:700;line-height:1.06;text-
 @container (max-width:130px){.door .pill .pl{display:none}}
 .door .pill .ps{display:none}@container (max-width:130px){.door .pill .ps{display:inline}}
 @container (max-width:72px){.door .pill{font-size:9px!important;padding:1px 5px!important}}
+.pn .share{order:0}
+@media(max-width:560px){.pn{justify-content:center}.pn .share{order:3;flex-basis:100%}}
 </style>
 <main class="band">
   <div class="wrap">
@@ -456,10 +458,10 @@ const canGo=n=>n>=1&&n<=24&&(isOpen(n)||n===nextN());
 const go=n=>{if(isOpen(n))show(n);else if(n===nextN())teaser(n)};
 function navHTML(n){
   const prev=n>1&&canGo(n-1),next=n<24&&canGo(n+1);
-  return `<div class="pn"><button class="btn" id="pv" ${prev?'':'disabled'} ${n>1?'':'style="visibility:hidden"'}>← Lucka ${n>1?n-1:''}</button><button class="btn" id="nx" ${next||n===24?'':'disabled'}>${n<24?'Lucka '+(n+1)+' →':'God jul!'}</button></div>`;
+  return `<div class="pn"><button class="btn" id="pv" ${prev?'':'disabled'} ${n>1?'':'style="visibility:hidden"'}>← Lucka ${n>1?n-1:''}</button><button class="btn share" id="sh">Dela lucka ${n}</button><button class="btn" id="nx" ${next||n===24?'':'disabled'}>${n<24?'Lucka '+(n+1)+' →':'God jul!'}</button></div>`;
 }
 function teaser(n){
-  cur=n;teaserMode=true;const d=D[n-1];
+  cur=n;teaserMode=true;syncHash(n);const d=D[n-1];
   const w=[92,100,86,97,64,100,90,78,95,58];
   leaf.innerHTML=`<div class="hd"><span class="ch">${esc(d.ch)} · ${esc(d.w)}</span><button class="x" id="cl" aria-label="Stäng">×</button></div>
   <div class="nr">Lucka ${n} · ${esc(d.t)}</div>
@@ -469,7 +471,7 @@ function teaser(n){
   sheet.classList.add('on');leaf.scrollTop=0;document.getElementById('cl').focus({preventScroll:true});
 }
 function show(n){
-  teaserMode=false;
+  teaserMode=false;syncHash(n);
   cur=n;const d=D[n-1];
   if(!read.includes(n)){read.push(n);try{localStorage.setItem(KEY,JSON.stringify(read))}catch(e){}}
   leaf.innerHTML=`<div class="hd"><span class="ch">${esc(d.ch)} · ${esc(d.w)}</span><button class="x" id="cl" aria-label="Stäng">×</button></div>
@@ -482,14 +484,26 @@ function show(n){
   document.getElementById('cl').focus({preventScroll:true});
   render();
 }
-function close(){sheet.classList.remove('on');teaserMode=false;const b=grid.querySelector(`[data-n="${cur}"]`);cur=0;if(b)b.focus()}
+function close(){sheet.classList.remove('on');teaserMode=false;syncHash(0);const b=grid.querySelector(`[data-n="${cur}"]`);cur=0;if(b)b.focus()}
 grid.addEventListener('click',e=>{const b=e.target.closest('.door');if(!b||b.disabled)return;go(+b.dataset.n)});
-leaf.addEventListener('click',e=>{const id=e.target.id;if(id==='cl')close();if(id==='pv'&&canGo(cur-1))go(cur-1);if(id==='nx'&&cur<24&&canGo(cur+1))go(cur+1);else if(id==='nx'&&cur===24)close()});
+leaf.addEventListener('click',e=>{const id=e.target.id;if(id==='sh')shareDoor(cur);if(id==='cl')close();if(id==='pv'&&canGo(cur-1))go(cur-1);if(id==='nx'&&cur<24&&canGo(cur+1))go(cur+1);else if(id==='nx'&&cur===24)close()});
 sheet.addEventListener('click',e=>{if(e.target===sheet)close()});
 document.addEventListener('keydown',e=>{if(!cur)return;if(e.key==='Escape')close();if(e.key==='ArrowRight'&&cur<24&&canGo(cur+1))go(cur+1);if(e.key==='ArrowLeft'&&canGo(cur-1))go(cur-1)});
-window.addEventListener('hashchange',()=>location.reload());
+const SITE='https://growerchampagne.github.io/dbg/';
+const doorUrl=n=>SITE+'lucka/'+n+'/';
+async function shareDoor(n){
+  const url=doorUrl(n),title='Lucka '+n+' · '+T[n-1];
+  const btn=document.getElementById('sh');
+  try{ if(navigator.share&&matchMedia('(pointer:coarse)').matches){await navigator.share({title,text:title+' · Hjältarna från Sandhamn',url});return} }catch(e){if(e&&e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(url)}catch(e){const t=document.createElement('textarea');t.value=url;document.body.appendChild(t);t.select();try{document.execCommand('copy')}catch(_){}t.remove()}
+  if(btn){const o=btn.textContent;btn.textContent='Länk kopierad ✓';setTimeout(()=>{if(btn.isConnected)btn.textContent=o},2200)}
+}
+const syncHash=n=>{if(dm)return;try{history.replaceState(null,'',n?'#lucka-'+n:location.pathname+location.search)}catch(e){}};
+function openFromHash(){const m=location.hash.match(/^#lucka-(\d{1,2})$/);if(!m)return false;const n=+m[1];if(n<1||n>24)return false;if(isOpen(n))show(n);else teaser(n);return true}
+window.addEventListener('hashchange',()=>{if(openFromHash())return;location.reload()});
 if(document.getElementById('stars'))document.getElementById('stars').innerHTML=Array.from({length:60},(_,i)=>{const x=(i*197)%1200,y=(i*83)%150+6,r=(i%5===0)?1.6:0.9;return `<circle cx="${x}" cy="${y}" r="${r}" opacity="${(.4+((i*37)%60)/100).toFixed(2)}"/>`}).join('');
 render();
+openFromHash();
 }
 </script>
 </body>
