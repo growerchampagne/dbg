@@ -505,6 +505,14 @@ window.addEventListener('hashchange',()=>{if(openFromHash())return;location.relo
 if(document.getElementById('stars'))document.getElementById('stars').innerHTML=Array.from({length:60},(_,i)=>{const x=(i*197)%1200,y=(i*83)%150+6,r=(i%5===0)?1.6:0.9;return `<circle cx="${x}" cy="${y}" r="${r}" opacity="${(.4+((i*37)%60)/100).toFixed(2)}"/>`}).join('');
 render();
 openFromHash();
+// Discord Activity: handskakning med Discord, sedan frågar vi vilken lucka knappen i kanalen bad om.
+if(/\.discordsays\.com$/.test(location.hostname)){(async()=>{try{
+  await new Promise((ok,no)=>{const s=document.createElement('script');s.src='discord-sdk.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+  const sdk=new window.DiscordSDK('1584311845135720662');await sdk.ready();window.dbgSdk=sdk;
+  const ch=sdk.channelId||new URLSearchParams(location.search).get('channel_id');
+  const r=await fetch('/api/dbg-activity?channel_id='+encodeURIComponent(ch),{cache:'no-store'});const j=await r.json();
+  const m=String(j.target||'').match(/^lucka-(\d{1,2})$/);if(m){const n=+m[1];if(n>=1&&n<=24)go(n)}
+}catch(e){console.warn('Discord',e)}})()}
 }
 </script>
 </body>
