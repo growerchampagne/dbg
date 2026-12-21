@@ -511,8 +511,9 @@ if(/\.discordsays\.com$/.test(location.hostname)){
   const st=document.createElement('style');st.textContent="html.dc-wait body{visibility:hidden}html.dc-wait::after{content:'Öppnar luckan…';position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font:italic 1.2rem Georgia,serif;color:#6b5a3e;background:#f3ede0}";document.head.appendChild(st);
   const reveal=()=>H.classList.remove('dc-wait');setTimeout(reveal,5000);
   let lastId=null,viaButton=false;
-  // Stänger man luckan i Discord stänger vi hela aktiviteten, så att inget fönster ligger kvar i hörnet.
-  const _close=close;close=function(){_close();if(viaButton&&window.dbgSdk){try{window.dbgSdk.close(1000,'Lucka stängd')}catch(e){}}};
+  // Stänger man luckan i Discord på datorn stänger vi hela aktiviteten. På mobilen låter vi den leva och byter lucka i stället,
+  // eftersom mobilappen inte kan starta en ny aktivitet i samma kanal strax efter att den förra stängts.
+  const _close=close;close=function(){_close();const sdk=window.dbgSdk;if(viaButton&&sdk&&sdk.platform!=='mobile'){try{sdk.close(1000,'Lucka stängd')}catch(e){}}};
   (async()=>{try{
     await new Promise((ok,no)=>{const s=document.createElement('script');s.src='discord-sdk.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)});
     const sdk=new window.DiscordSDK('1584311845135720662');await sdk.ready();window.dbgSdk=sdk;
