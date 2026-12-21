@@ -499,7 +499,8 @@ async function shareDoor(n){
   if(btn){const o=btn.textContent;btn.textContent='Länk kopierad ✓';setTimeout(()=>{if(btn.isConnected)btn.textContent=o},2200)}
 }
 const syncHash=n=>{if(dm)return;try{history.replaceState(null,'',n?'#lucka-'+n:location.pathname+location.search)}catch(e){}};
-function openFromHash(){const m=location.hash.match(/^#lucka-(\d{1,2})$/);if(!m)return false;const n=+m[1];if(n<1||n>24)return false;if(isOpen(n))show(n);else teaser(n);return true}
+// Discord: en aktivitetslänk med ?custom_id=lucka-N öppnar luckan direkt.
+function openFromHash(){let m=location.hash.match(/^#lucka-(\d{1,2})$/);if(!m){let c='';try{c=new URLSearchParams(location.search).get('custom_id')||''}catch(e){}m=c.match(/^lucka-(\d{1,2})$/)}if(!m)return false;const n=+m[1];if(n<1||n>24)return false;if(isOpen(n))show(n);else teaser(n);return true}
 window.addEventListener('hashchange',()=>{if(openFromHash())return;location.reload()});
 if(document.getElementById('stars'))document.getElementById('stars').innerHTML=Array.from({length:60},(_,i)=>{const x=(i*197)%1200,y=(i*83)%150+6,r=(i%5===0)?1.6:0.9;return `<circle cx="${x}" cy="${y}" r="${r}" opacity="${(.4+((i*37)%60)/100).toFixed(2)}"/>`}).join('');
 render();
