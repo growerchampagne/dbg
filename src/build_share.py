@@ -5,7 +5,7 @@ src=open('jk_data.js').read()
 import subprocess
 D=json.loads(subprocess.run(['node','-e',"const D=eval(require('fs').readFileSync('jk_data.js','utf8').replace('const D =','(').replace(/\\];\\s*$/,'])'));console.log(JSON.stringify(D))"],capture_output=True,text=True).stdout)
 m=base64.b64encode(open('map.jpg','rb').read()).decode()
-SITE='https://growerchampagne.github.io/dbg/'
+SITE='https://dbget.al/'
 tpl=open('/tmp/og.html').read() if False else None
 def card(n,t):
     big=n==24

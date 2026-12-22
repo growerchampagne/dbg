@@ -2,6 +2,7 @@
 <html lang="sv">
 <head>
 <meta charset="utf-8">
+<script>(function(){if(location.hostname!=='growerchampagne.github.io')return;var r='';try{r=JSON.parse(localStorage.getItem('dbg-jk-read')||'[]').join('.')}catch(e){}var p=location.pathname.replace(/^\/dbg/,'')||'/',q=location.search;if(r)q+=(q?'&':'?')+'read='+r;location.replace('https://dbget.al'+p+q+location.hash)})()</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hjältarna från Sandhamn</title>
 <meta name="color-scheme" content="light">
@@ -9,8 +10,8 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="Hjältarna från Sandhamn · julkalender 2026">
 <meta property="og:description" content="Rise of the Runelords, 2013–2016. En lucka varje morgon fram till julafton.">
-<meta property="og:url" content="https://growerchampagne.github.io/dbg/">
-<meta property="og:image" content="https://growerchampagne.github.io/dbg/og.jpg">
+<meta property="og:url" content="https://dbget.al/">
+<meta property="og:image" content="https://dbget.al/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -414,6 +415,8 @@ const order=[1,15,8,22,11,3,19,6,13,17,24,9,4,20,12,7,16,10,2,21,14,18,5,23];
 const span={1:'w2',13:'w2',7:'h2',24:'big'};
 const KEY='dbg-jk-read';
 let read=[];try{read=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){}
+// Lästa luckor som följer med från den gamla adressen (github.io) via ?read=1.2.3
+try{const u=new URL(location.href),imp=u.searchParams.get('read');if(imp!==null){imp.split('.').map(Number).filter(n=>n>=1&&n<=24).forEach(n=>{if(!read.includes(n))read.push(n)});try{localStorage.setItem(KEY,JSON.stringify(read))}catch(e){}u.searchParams.delete('read');history.replaceState(null,'',u.pathname+u.search+u.hash)}}catch(e){}
 let now=new Date();
 const dm=REVIEW||location.hash==='#dm';
 // Lansering: lucka 1–7 måndag 7 dec 2026, en i timmen från kl. 17. Därefter en lucka kl. 07 varje morgon.
@@ -489,7 +492,7 @@ grid.addEventListener('click',e=>{const b=e.target.closest('.door');if(!b||b.dis
 leaf.addEventListener('click',e=>{const id=e.target.id;if(id==='sh')shareDoor(cur);if(id==='cl')close();if(id==='pv'&&canGo(cur-1))go(cur-1);if(id==='nx'&&cur<24&&canGo(cur+1))go(cur+1);else if(id==='nx'&&cur===24)close()});
 sheet.addEventListener('click',e=>{if(e.target===sheet)close()});
 document.addEventListener('keydown',e=>{if(!cur)return;if(e.key==='Escape')close();if(e.key==='ArrowRight'&&cur<24&&canGo(cur+1))go(cur+1);if(e.key==='ArrowLeft'&&canGo(cur-1))go(cur-1)});
-const SITE='https://growerchampagne.github.io/dbg/';
+const SITE='https://dbget.al/';
 const doorUrl=n=>SITE+'lucka/'+n+'/';
 async function shareDoor(n){
   const url=doorUrl(n),title='Lucka '+n+' · '+T[n-1];
