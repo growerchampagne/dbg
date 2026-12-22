@@ -1,4 +1,4 @@
-import { CLIENT_ID, GUILD, sign, cookie, setCookie, page } from '../_auth.js';
+import { CLIENT_ID, GUILD, sign, cookie, setCookie, page, publicKey, safeNext } from '../_auth.js';
 
 export async function onRequestGet({ request, env, params }) {
   const url = new URL(request.url);
@@ -13,10 +13,15 @@ export async function onRequestGet({ request, env, params }) {
 
   if (!env.DISCORD_CLIENT_SECRET) return page('Inte klart', '<h1>Inte klart än</h1><p>Nyckeln från Discord saknas.</p>', 503);
 
+  if (params.action === 'key') return new Response(await publicKey(env));
+
   if (params.action === 'login') {
     const state = crypto.randomUUID();
     const q = new URLSearchParams({ client_id: CLIENT_ID, response_type: 'code', redirect_uri, scope: 'identify guilds.members.read', state, prompt: 'none' });
-    return new Response(null, { status: 302, headers: { Location: `${api}/oauth2/authorize?${q}`, 'Set-Cookie': setCookie('dbg_state', state, 600) } });
+    const headers = new Headers({ Location: `${api}/oauth2/authorize?${q}` });
+    headers.append('Set-Cookie', setCookie('dbg_state', state, 600));
+    headers.append('Set-Cookie', setCookie('dbg_next', safeNext(url.searchParams.get('next')), 600));
+    return new Response(null, { status: 302, headers });
   }
   if (params.action !== 'callback') return page('Finns inte', '<h1>Finns inte</h1>', 404);
 
@@ -39,7 +44,7 @@ export async function onRequestGet({ request, env, params }) {
 
   const days = 7;
   const session = await sign(env, { id: m.user.id, name: m.nick || m.user.global_name || m.user.username, avatar: m.user.avatar, exp: Date.now() + days * 864e5 });
-  const headers = new Headers({ Location: '/inloggad' });
+  const headers = new Headers({ Location: safeNext(cookie(request, 'dbg_next')) });
   headers.append('Set-Cookie', setCookie('dbg_s', session, days * 86400));
   headers.append('Set-Cookie', setCookie('dbg_state', '', 0));
   return new Response(null, { status: 302, headers });

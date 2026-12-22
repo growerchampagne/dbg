@@ -1,0 +1,26 @@
+:root{color-scheme:light dark;--bg:light-dark(#e3eeec,#071a1d);--card:light-dark(#fff,#0f2a2e);--ink:light-dark(#0c2226,#e6f1ef);--soft:light-dark(#46605f,#9dbab8);--line:light-dark(#b4ccc9,#2b4d51);--hot:light-dark(#b0350f,#ff8a5c);--on-hot:light-dark(#fff,#2a0d03);--new:light-dark(#fdeee2,#33241a)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.55 "Alegreya Sans",system-ui,sans-serif;overflow-wrap:anywhere}
+header{background:#0b3a44;color:#e9f3f1;padding:22px 20px 24px}
+.w{max-width:44rem;margin-inline:auto}
+header p{margin:0;color:#bfdcda;font-size:16px}
+h1{font:600 clamp(38px,10vw,54px)/1.05 "Grenze Gotisch",Georgia,serif;margin:6px 0 8px}
+h2{font:600 28px/1.1 "Grenze Gotisch",Georgia,serif;margin:0 0 10px}
+main{padding:22px 20px 60px}section{margin-bottom:34px}
+.txt p{margin:0 0 14px}.nm{border:0;padding:0;background:none;color:inherit;font:inherit;border-bottom:2px solid var(--line);cursor:pointer;text-align:left;display:inline}
+.src{display:block;font-size:15px;color:var(--soft)}
+figure{margin:0 0 16px}img{display:block;max-width:100%;height:auto;border-radius:8px}figcaption{font-size:16px;color:var(--soft);margin-top:4px}
+.draft{background:var(--card);border-radius:12px;padding:18px}.draft .ny{background:var(--new);border-radius:8px;padding:10px 12px;margin-inline:-4px}
+.draft .old{color:var(--soft);display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+button.b,label.b,a.b{min-height:46px;display:inline-flex;align-items:center;padding:0 18px;border-radius:8px;border:1px solid var(--line);background:none;color:inherit;font:700 17px "Alegreya Sans",system-ui,sans-serif;cursor:pointer;text-decoration:none}
+button.go{background:var(--hot);border-color:var(--hot);color:var(--on-hot)}button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+textarea{width:100%;min-height:110px;padding:12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:inherit;font:inherit;resize:vertical}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}input[type=file]:focus-visible+label{outline:3px solid var(--hot);outline-offset:2px}
+.mem{list-style:none;margin:0 0 18px;padding:0}.mem li{padding:12px 0;border-top:1px solid var(--line)}.mem p{margin:0;white-space:pre-wrap}.mem img{max-height:220px;margin-top:8px}
+.meta{font-size:15px;color:var(--soft)}.meta button{border:0;background:none;color:var(--hot);font:inherit;padding:8px;cursor:pointer;text-decoration:underline}
+.svar{border-radius:8px;background:var(--card);padding:8px 12px;margin-top:8px!important;font-size:16px}
+.note{color:var(--hot);font-weight:700;margin:10px 0 0}.wait{padding:40px 20px;text-align:center}
+.names{margin:0}.names div{padding:6px 0}.names dt{font-weight:700;display:inline}.names dd{display:inline;margin:0;color:var(--soft)}.names dd::before{content:", "}
+.hit{background:var(--new);border-radius:6px}

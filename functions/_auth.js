@@ -27,3 +27,18 @@ export function page(title, body, status = 200) {
 <style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#1d1712;color:#f1e6d2;font:18px/1.5 Georgia,serif}main{max-width:26rem;padding:2rem;text-align:center}h1{font-size:1.8rem;margin:.5rem 0}img{width:96px;height:96px;border-radius:50%}a.b{display:inline-block;margin-top:1rem;padding:.75rem 1.25rem;border-radius:8px;background:#5865f2;color:#fff;text-decoration:none;font-family:system-ui,sans-serif}a{color:#e2b866}small{opacity:.75}</style><main>${body}</main></html>`,
     { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'private, no-store' } });
 }
+
+// Sidans server signerar anropen till databasen. Nyckeln härleds ur hemligheten, så bara den publika delen (/auth/key) behöver finnas i Supabase.
+async function signKey(env) {
+  const seed = new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode('dbg-arkiv-sign:' + env.DISCORD_CLIENT_SECRET)));
+  const pkcs8 = new Uint8Array([0x30, 0x2e, 2, 1, 0, 0x30, 5, 6, 3, 0x2b, 0x65, 0x70, 4, 0x22, 4, 0x20, ...seed]);
+  return crypto.subtle.importKey('pkcs8', pkcs8, { name: 'Ed25519' }, true, ['sign']);
+}
+export const publicKey = async (env) => (await crypto.subtle.exportKey('jwk', await signKey(env))).x;
+export async function callArkiv(env, body) {
+  const ts = String(Date.now());
+  const sig = b64(await crypto.subtle.sign('Ed25519', await signKey(env), enc.encode(ts + '.' + body)));
+  return fetch('https://ylnqruxgubwnnqxzkdpy.supabase.co/functions/v1/dbg-arkiv', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-arkiv-ts': ts, 'x-arkiv-sig': sig }, body });
+}
+// Bara vanliga sökvägar på den här sidan, aldrig en annan webbplats.
+export const safeNext = (s) => (/^\/[a-z0-9-]+(\/[a-z0-9-]+)*$/.test(s || '') ? s : '/inloggad');
