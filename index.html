@@ -523,13 +523,18 @@ if(/\.discordsays\.com$/.test(location.hostname)){
     document.querySelectorAll('style,link[rel=stylesheet]').forEach(e=>e.remove());H.classList.remove('dc-wait');document.body.removeAttribute('class');
     document.body.innerHTML='<div id="app"><p class="wait">Öppnar arkivet …</p></div>';document.body.dataset.kampanj=m[1];
     try{history.replaceState(null,'',location.pathname+location.search+'#'+m[2])}catch(e){}
-    const l=document.createElement('link');l.rel='stylesheet';l.href='kampanj/app.css?v=11';document.head.appendChild(l);
-    const k=document.createElement('script');k.src='kampanj/app.js?v=11';document.body.appendChild(k);return true};
+    const l=document.createElement('link');l.rel='stylesheet';l.href='kampanj/app.css?v=12';document.head.appendChild(l);
+    const k=document.createElement('script');k.src='kampanj/app.js?v=12';document.body.appendChild(k);return true};
+  // För att det ska gå fort görs tre saker samtidigt: kampanjsidans kod hämtas i förväg, Discords del laddas och handskakar, och vi frågar vilken knapp det var.
+  for(const[u,a]of[['kampanj/app.js?v=12','script'],['kampanj/app.css?v=12','style']]){const l=document.createElement('link');l.rel='preload';l.as=a;l.href=u;document.head.appendChild(l)}
+  window.dbgSdkP=(async()=>{await new Promise((ok,no)=>{const s=document.createElement('script');s.src='discord-sdk.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+    const sdk=new window.DiscordSDK('1584311845135720662');window.dbgSdk=sdk;await sdk.ready();return sdk})();window.dbgSdkP.catch(()=>{});
   (async()=>{try{
+    // Knapptrycket sparas strax efter att fönstret öppnas, så vi frågar några gånger tills ett färskt tryck finns (högst ett par sekunder).
     const ch0=new URLSearchParams(location.search).get('channel_id');
-    if(ch0){try{const j=await(await fetch('/api/dbg-activity?channel_id='+encodeURIComponent(ch0),{cache:'no-store'})).json();if(j.id&&kamp(j.target))return}catch(e){}}
-    await new Promise((ok,no)=>{const s=document.createElement('script');s.src='discord-sdk.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)});
-    const sdk=new window.DiscordSDK('1584311845135720662');await sdk.ready();window.dbgSdk=sdk;
+    if(ch0){let j=null;for(let i=0;i<9;i++){try{j=await(await fetch('/api/dbg-activity?channel_id='+encodeURIComponent(ch0),{cache:'no-store'})).json()}catch(e){}if(j&&j.id&&j.age_s<=6)break;if(i<8)await new Promise(ok=>setTimeout(ok,300))}
+      if(j&&j.id){window.dbgReq=j.id;if(kamp(j.target))return}}
+    const sdk=await window.dbgSdkP;
     const ch=sdk.channelId||new URLSearchParams(location.search).get('channel_id');
     const check=async()=>{try{
       const r=await fetch('/api/dbg-activity?channel_id='+encodeURIComponent(ch),{cache:'no-store'});const j=await r.json();

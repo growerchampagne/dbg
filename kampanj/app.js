@@ -27,12 +27,15 @@
     log: '<path d="M8 7h11M8 12h11M8 17h11"/><circle cx="4.5" cy="7" r=".6"/><circle cx="4.5" cy="12" r=".6"/><circle cx="4.5" cy="17" r=".6"/>',
   };
   const MSG = { utloggad: 'Du har loggats ut. Ladda om sidan och logga in igen.', discord: 'Discord godkände inte inloggningen. Stäng och öppna igen.', medlem: 'Arkivet är bara för dem som är med på DBG-servern.', stangt: 'Arkivet är under uppbyggnad och inte öppet för alla än.', saknas: 'Det gick inte att hitta. Ladda om sidan och försök igen.', bild: 'Bilden gick inte att spara. Prova en annan.', tomt: 'Skriv något eller välj en bild först.', manga: 'Det blev många tillägg i dag. Försök igen i morgon.' };
+  // Inne i Discord nås bilderna bara genom samma väg som resten, så länkarna skrivs om dit.
+  async function svar(r) {
+    const text = (await r.text()).replace(/https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/sign\/([^"?]+)\?token=([^"&]+)/g, (m, fil, token) => (DC ? `/api/dbg-ingang?bild=${fil}&token=${token}` : m));
+    try { return JSON.parse(text); } catch { return {}; }
+  }
   async function api(o) {
     const body = JSON.stringify({ kampanj, ...o }), post = (url, b) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: b });
     const r = DC ? await post('/api/dbg-ingang', JSON.stringify({ vad: 'kampanj', s: sess, body })) : await post('/api/kampanj', body);
-    // Inne i Discord nås bilderna bara genom samma väg som resten, så länkarna skrivs om dit.
-    const text = (await r.text()).replace(/https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/sign\/([^"?]+)\?token=([^"&]+)/g, (m, fil, token) => (DC ? `/api/dbg-ingang?bild=${fil}&token=${token}` : m));
-    let j = {}; try { j = JSON.parse(text); } catch { /* tomt svar */ }
+    const j = await svar(r);
     if (!r.ok) throw new Error(MSG[j.fel] || 'Något gick fel. Försök igen om en stund.');
     return j;
   }
@@ -283,22 +286,27 @@
   const stage = (t) => app.replaceChildren(h('p', { class: 'wait' }, t));
   const within = (p, s, msg) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error(msg)), s * 1000))]);
   async function enter() {
-    stage('Öppnar arkivet … (1 av 4: laddar)');
-    await new Promise((ok, no) => { const s = document.createElement('script'); s.src = BASE + '../discord-sdk.js'; s.onload = ok; s.onerror = () => no(new Error('Discords del av sidan gick inte att ladda.')); document.head.appendChild(s); });
-    stage('Öppnar arkivet … (2 av 4: väntar på Discord)');
-    sdk = window.dbgSdk || new window.DiscordSDK(APP); await within(sdk.ready(), 20, 'Discord svarade inte (steg 2). Stäng och öppna igen.');
-    stage('Öppnar arkivet … (3 av 4: Discord intygar vem du är. Godkänn om en ruta kommer upp)');
+    stage('Öppnar arkivet … (1 av 3: väntar på Discord)');
+    // Startsidan har oftast redan laddat Discords del och börjat handskaka (window.dbgSdkP). Annars görs det här.
+    const klar = window.dbgSdkP || (async () => {
+      await new Promise((ok, no) => { const s = document.createElement('script'); s.src = BASE + '../discord-sdk.js'; s.onload = ok; s.onerror = () => no(new Error('Discords del av sidan gick inte att ladda.')); document.head.appendChild(s); });
+      const k = new window.DiscordSDK(APP); await k.ready(); return k;
+    })();
+    sdk = await within(klar, 20, 'Discord svarade inte (steg 1). Stäng och öppna igen.');
+    stage('Öppnar arkivet … (2 av 3: Discord intygar vem du är. Godkänn om en ruta kommer upp)');
     let code;
-    try { ({ code } = await within(sdk.commands.authorize({ client_id: APP, response_type: 'code', state: '', prompt: 'none', scope: ['identify', 'guilds.members.read'] }), 90, 'tid')); } catch (e) { throw new Error(e && e.message === 'tid' ? 'Discord svarade inte på frågan om vem du är (steg 3). Stäng och öppna igen.' : 'Discord godkände inte (steg 3): ' + ((e && (e.message || e.code)) || 'okänt fel') + '. Stäng och öppna igen.'); }
-    stage('Öppnar arkivet … (4 av 4: hämtar kampanjen)');
-    const r = await fetch('/api/dbg-ingang', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ vad: 'ingang', code }) });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok || !j.s) throw new Error(MSG[j.fel] || 'Inloggningen via Discord gick inte igenom. Stäng och öppna igen.');
+    try { ({ code } = await within(sdk.commands.authorize({ client_id: APP, response_type: 'code', state: '', prompt: 'none', scope: ['identify', 'guilds.members.read'] }), 90, 'tid')); } catch (e) { throw new Error(e && e.message === 'tid' ? 'Discord svarade inte på frågan om vem du är (steg 2). Stäng och öppna igen.' : 'Discord godkände inte (steg 2): ' + ((e && (e.message || e.code)) || 'okänt fel') + '. Stäng och öppna igen.'); }
+    stage('Öppnar arkivet … (3 av 3: hämtar kampanjen)');
+    const r = await fetch('/api/dbg-ingang', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ vad: 'ingang', code, body: JSON.stringify({ kampanj, action: 'kampanj' }) }) });
+    // Ett anrop gör båda sakerna: byter koden mot en session och hämtar kampanjen.
+    const j = await svar(r);
+    if (!r.ok || !j.s || !j.data) throw new Error(MSG[j.fel] || 'Inloggningen via Discord gick inte igenom. Stäng och öppna igen.');
     sess = j.s;
     // Länkar ut ur sidan öppnas av Discord.
     addEventListener('click', (e) => { const a = e.target.closest && e.target.closest('a[href^="http"]'); if (!a) return; e.preventDefault(); sdk.commands.openExternalLink({ url: a.href }).catch(() => {}); }, true);
+    return j.data;
   }
-  let lastReq = null;
+  let lastReq = window.dbgReq || null; // startsidan har redan frågat vilken knapp det var och lagt målet i adressen
   async function request() {
     const ch = sdk && sdk.channelId; if (!ch) return null;
     try {
@@ -311,9 +319,8 @@
     return null;
   }
   (async () => {
-    if (DC) await enter();
-    D = await api({ action: 'kampanj' }); prep(); document.title = D.kampanj.namn + ' · DBG';
-    openTarget((DC && await request()) || first);
+    D = DC ? await enter() : await api({ action: 'kampanj' }); prep(); document.title = D.kampanj.namn + ' · DBG';
+    openTarget((DC && !lastReq && await request()) || first);
     if (!DC) return;
     const again = async () => { if (document.hidden || !D) return; const t = await request(); if (t) openTarget(t); };
     document.addEventListener('visibilitychange', again);
