@@ -272,7 +272,7 @@
         h('div', { class: 'meta' }, 'Arkivet'), h('h2', { id: 'intro-h' }, D.kampanj.namn),
         h('p', {}, 'Här är kampanjen som vi minns den: pass för pass, med rollpersoner, platser och personer.'),
         rad(I.plus, 'Lägg till', ['Tryck på plus när du vill lägga till något: en kommentar, en bild eller en länk. Det sparas med ditt namn och blir ett inlägg under ', forum, ' i Discord.']),
-        rad(I.q, 'Frågetecken', 'Ett litet frågetecken i texten visar något vi är mindre säkra på. Tryck på det och välj Korrigera om du vet bättre, eller Ser ok ut om det stämmer.'),
+        rad(I.q, 'Frågetecken', ['Små frågetecken i texten visar detaljer Skrivaren är osäker kring. Tryck på det för att ', h('i', {}, 'Korrigera'), ' eller bekräfta att det ', h('i', {}, 'Ser ok ut'), '.']),
         rad(I.x, 'Ta bort', 'Det du har lagt till syns på stället och i loggen. Tryck Ta bort där, så försvinner det helt, också ur Discord.'),
         h('button', { class: 'go', type: 'button', onclick: closeIntro }, 'Börja läsa'))];
   }
