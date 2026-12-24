@@ -87,3 +87,4 @@ details.om{margin-top:10px;font-size:14.5px;color:var(--soft)}details.om summary
 .qs{list-style:none;margin:10px 0 0;padding:0}.qs li{padding:10px 0;border-top:1px solid var(--line)}.qs li>a{font-weight:700;color:var(--ink)}
 .qs .by{margin-top:4px;font-size:13.5px;color:var(--soft)}
 .qs .by button.hem{border:0;background:none;font:inherit;padding:0;color:var(--soft);text-decoration:underline;cursor:pointer}
+.note .val{display:flex;gap:8px;margin-top:10px}.note .val button{appearance:none;border:1px solid rgba(255,255,255,.35);background:none;color:var(--card);font:inherit;font-size:14px;font-weight:700;padding:7px 12px;border-radius:999px;cursor:pointer}.note .val button:disabled{opacity:.5}

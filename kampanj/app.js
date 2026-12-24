@@ -35,8 +35,8 @@
   function prep() {
     D.passAv = new Map(D.pass.map((p) => [p.id, p])); D.passNr = new Map(D.pass.filter((p) => p.nr).map((p) => [p.nr, p]));
     D.namnAv = new Map(D.namn.map((n) => [n.id, n])); D.delAv = new Map(D.delar.map((d) => [d.id, d])); D.fragaAv = new Map((D.fragor.lista || []).map((q) => [q.id, q]));
-    D.vid = new Map();
-    for (const t of D.tillagt) { const k = key(t.hem.typ, t.hem.id); D.vid.set(k, [...(D.vid.get(k) || []), t]); }
+    D.vid = new Map(); D.ovikt = new Set();
+    for (const t of D.tillagt) { const k = key(t.hem.typ, t.hem.id); if ((t.text || '').startsWith(OVIKT)) { D.ovikt.add(nkey(t.text.slice(OVIKT.length), k)); continue; } D.vid.set(k, [...(D.vid.get(k) || []), t]); }
     linkTo = new Map(); const words = [];
     for (const n of D.namn) {
       if (!['rollfigur', 'plats', 'person'].includes(n.typ) || /^[”"]/.test(n.namn)) continue;
@@ -58,15 +58,26 @@
   }
   // Osäkerhet: [?:förklaring] efter en fras blir ett litet upphöjt frågetecken. Tryck visar förklaringen.
   // En not som börjar med #12 hör ihop med fråga 12 i Discord-tråden.
+  const OVIKT = '[inte viktigt] ';
   const parseNote = (n) => { const m = /^#(\d+) /.exec(n); return m ? { id: Number(m[1]), text: n.slice(m[0].length) } : { text: n }; };
   const discord = (mid) => `https://discord.com/channels/${GUILD}/${D.fragor.trad}/${mid}`;
-  const qm = (n) => h('button', { class: 'qm', type: 'button', 'aria-label': 'Osäkert. ' + parseNote(n).text, 'aria-expanded': note === n ? 'true' : 'false', onclick: (e) => { e.stopPropagation(); note = note === n ? null : n; draw(); } }, '?');
+  const nkey = (n, mal) => (mal || '') + '|' + n;
+  const qm = (n, mal) => h('button', { class: 'qm', type: 'button', 'aria-label': 'Osäkert. ' + parseNote(n).text, 'aria-expanded': note && note.k === nkey(n, mal) ? 'true' : 'false', onclick: (e) => { e.stopPropagation(); note = note && note.k === nkey(n, mal) ? null : { k: nkey(n, mal), n, mal }; draw(); } }, '?');
+  // Raden som kommer upp. Man kan alltid lägga till något där. Ett litet frågetecken utan fråga i Discord kan också tas bort som oviktigt.
   function noteView() {
-    const o = parseNote(note), q = o.id && D.fragaAv.get(o.id);
-    return h('div', { class: 'note', role: 'status', onclick: (e) => { if (!e.target.closest('a')) { note = null; draw(); } } }, h('b', {}, '? '), o.text,
-      q && q.mid && D.fragor.trad && h('a', { href: discord(q.mid), target: '_blank', rel: 'noopener noreferrer' }, 'Frågan finns i Discord ›'));
+    const o = parseNote(note.n), q = o.id && D.fragaAv.get(o.id), mal = note.mal;
+    return h('div', { class: 'note', role: 'status', onclick: (e) => { if (!e.target.closest('a, button')) { note = null; draw(); } } }, h('b', {}, '? '), o.text,
+      q && q.mid && D.fragor.trad && h('a', { href: discord(q.mid), target: '_blank', rel: 'noopener noreferrer' }, 'Frågan finns i Discord ›'),
+      mal && h('div', { class: 'val' },
+        h('button', { type: 'button', onclick: () => { note = null; openSheetFor(mal); } }, 'Lägg till här'),
+        !q && h('button', { type: 'button', disabled: busy, onclick: () => dismiss(mal, o.text) }, 'Inte viktigt')));
   }
-  const marked = (t, self) => String(t || '').split(/\[\?:([^\]]*)\]/g).map((x, i) => (i % 2 ? qm(x) : rich(x, self)));
+  async function dismiss(mal, text) {
+    if (busy) return; const [typ, id] = mal.split(':'); busy = true; draw();
+    try { D = await api({ action: 'lagg_till', mal: { typ, id: Number(id) }, text: OVIKT + text }); prep(); note = null; say('Frågetecknet är borta. Det går att ångra i loggen.'); } catch (e) { say(e.message); }
+    busy = false; draw();
+  }
+  const marked = (t, self, mal) => String(t || '').split(/\[\?:([^\]]*)\]/g).map((x, i) => (i % 2 ? (D.ovikt.has(nkey(parseNote(x).text, mal)) ? null : qm(x, mal)) : rich(x, self)));
   const linkify = (t) => t.split(/(https?:\/\/[^\s]+)/g).map((s, i) => (i % 2 ? h('a', { href: s, target: '_blank', rel: 'noopener noreferrer' }, s) : s));
 
   // ---- navigering ----
@@ -86,11 +97,11 @@
   // ---- tillagt ----
   const hemText = (t) => t.hem.typ === 'pass' ? (() => { const p = D.passAv.get(t.hem.id); return p ? (p.nr ? `Pass ${p.nr} · ` : '') + p.titel : 'Ett pass'; })() : t.hem.typ === 'namn' ? (D.namnAv.get(t.hem.id)?.namn || 'Ett namn') : 'Inget särskilt';
   const addItem = (t, where) => h('li', {},
-    t.text && h('p', {}, linkify(t.text)),
+    t.text && (t.text.startsWith(OVIKT) ? h('p', {}, 'Tog bort ett frågetecken som inte viktigt: ', h('i', {}, t.text.slice(OVIKT.length))) : h('p', {}, linkify(t.text))),
     t.url && h('img', { src: t.url, alt: t.text ? '' : 'Bild från ' + t.vem, loading: 'lazy' }),
     h('div', { class: 'by' }, t.vem, ' · ', day(t.nar, { day: 'numeric', month: 'long' }), t.status === 'invavt' && ' · infört i texten',
       where && [' · ', t.hem.typ === 'kampanj' ? hemText(t) : h('button', { class: 'hem', type: 'button', onclick: () => (t.hem.typ === 'pass' ? go('pass', 'pass', t.hem.id) : go(TAB_OF[D.namnAv.get(t.hem.id)?.typ] || 'platser', 'namn', t.hem.id)) }, hemText(t))],
-      t.mitt && t.status === 'nytt' && h('button', { type: 'button', disabled: busy, onclick: () => remove(t.id) }, 'Ta bort')));
+      t.mitt && t.status === 'nytt' && h('button', { type: 'button', disabled: busy, onclick: () => remove(t.id) }, (t.text || '').startsWith(OVIKT) ? 'Ångra' : 'Ta bort')));
   function adds(typ, id) {
     const list = D.vid.get(key(typ, id)); if (!list) return null;
     const k = key(typ, id), on = open.has(k), who = [...new Set(list.map((t) => t.vem))].join(', ');
@@ -107,11 +118,11 @@
   // ---- flikarna ----
   function passCard(p) {
     // En lucka i kvällen visas som ett frågetecken vid passnumret, inte i texten.
-    const q = p.not ? qm(p.not) : null;
+    const q = p.not ? qm(p.not, 'pass:' + p.id) : null;
     return h('article', { class: 'card', id: 'm-pass-' + p.id, 'data-mal': 'pass:' + p.id, 'data-label': (p.nr ? `Pass ${p.nr} · ` : '') + p.titel },
       h('div', { class: 'meta' }, p.nr ? [`Pass ${p.nr}`, p.nr && q, ' · '] : '', day(p.datum), !p.nr && q),
       h('h3', { class: 'ttl' }, p.titel),
-      (p.text || []).map((t) => h('p', { class: 'txt' }, marked(t))),
+      (p.text || []).map((t) => h('p', { class: 'txt' }, marked(t, null, 'pass:' + p.id))),
       (p.citat || []).map((c) => h('p', { class: 'q' }, c)),
       pics(p.bilder), adds('pass', p.id));
   }
@@ -137,11 +148,11 @@
     const k = D.kampanj;
     return [h('p', { class: 'sub', style: 'margin-top:0' }, 'Figurerna och de som spelade dem. Tryck på ett passnummer för att läsa kvällen.'),
       D.namn.filter((n) => n.typ === 'rollfigur').map((n) => h('article', { class: 'card', id: 'm-namn-' + n.id, 'data-mal': 'namn:' + n.id, 'data-label': n.namn },
-        h('div', { class: 'meta' }, [n.spelare, n.vad].filter(Boolean).join(' · ')), h('h3', { class: 'ttl' }, n.namn), h('p', { class: 'txt' }, marked(n.text, n.id)), pics(n.bilder), passChips(n.pass), adds('namn', n.id))),
+        h('div', { class: 'meta' }, [n.spelare, n.vad].filter(Boolean).join(' · ')), h('h3', { class: 'ttl' }, n.namn), h('p', { class: 'txt' }, marked(n.text, n.id, 'namn:' + n.id)), pics(n.bilder), passChips(n.pass), adds('namn', n.id))),
       h('h2', { class: 'grp' }, 'Bakom skärmen'),
       h('article', { class: 'card' }, h('div', { class: 'meta' }, 'Spelledare'), h('h3', { class: 'ttl' }, k.sl + (k.sl_kallas ? `, ”${k.sl_kallas}”` : '')), k.sl_text && h('p', { class: 'txt' }, k.sl_text))];
   }
-  const nameRow = (n) => h('div', { class: 'row', id: 'm-namn-' + n.id, 'data-mal': 'namn:' + n.id, 'data-label': n.namn }, h('b', {}, n.namn), h('p', { class: 'txt' }, marked(n.text, n.id)), pics(n.bilder), passChips(n.pass), adds('namn', n.id));
+  const nameRow = (n) => h('div', { class: 'row', id: 'm-namn-' + n.id, 'data-mal': 'namn:' + n.id, 'data-label': n.namn }, h('b', {}, n.namn), h('p', { class: 'txt' }, marked(n.text, n.id, 'namn:' + n.id)), pics(n.bilder), passChips(n.pass), adds('namn', n.id));
   function byDel(list, rest) {
     const out = []; let cur;
     for (const n of list) {
@@ -184,6 +195,10 @@
     const near = [...c].sort((a, b) => a.dist - b.dist).slice(0, 4), pick = near[0]?.mal || 'kampanj:';
     sheet = { opts: near.sort((a, b) => a.top - b.top), mal: pick, text: '', shot: null, note: '' };
     draw(); document.getElementById('nytt')?.focus();
+  }
+  function openSheetFor(mal) {
+    const [typ, id] = mal.split(':'), label = hemText({ hem: { typ, id: Number(id) } });
+    sheet = { opts: [{ mal, label }], mal, text: '', shot: null, note: '' }; draw(); document.getElementById('nytt')?.focus();
   }
   function closeSheet() { sheet = null; draw(); document.querySelector('.fab')?.focus(); }
   async function pickFile(f) {
