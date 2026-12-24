@@ -24,6 +24,7 @@
     img: '<rect x="4" y="5" width="16" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M4 17l5-4 4 3 3-2 4 3"/>',
     lnk: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
     up: '<path d="M12 19V6M6.5 11.5L12 6l5.5 5.5"/>', plus: '<path d="M12 5v14M5 12h14"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>',
+    q: '<path d="M9 9.2a3 3 0 1 1 4.6 2.5c-1 .7-1.6 1.2-1.6 2.6"/><circle cx="12" cy="17.6" r=".7"/>',
     log: '<path d="M8 7h11M8 12h11M8 17h11"/><circle cx="4.5" cy="7" r=".6"/><circle cx="4.5" cy="12" r=".6"/><circle cx="4.5" cy="17" r=".6"/>',
   };
   const MSG = { utloggad: 'Du har loggats ut. Ladda om sidan och logga in igen.', discord: 'Discord godkände inte inloggningen. Stäng och öppna igen.', medlem: 'Arkivet är bara för dem som är med på DBG-servern.', stangt: 'Arkivet är under uppbyggnad och inte öppet för alla än.', saknas: 'Det gick inte att hitta. Ladda om sidan och försök igen.', bild: 'Bilden gick inte att spara. Prova en annan.', tomt: 'Skriv något eller välj en bild först.', manga: 'Det blev många tillägg i dag. Försök igen i morgon.' };
@@ -70,7 +71,7 @@
   }
   // Osäkerhet: [?:förklaring] efter en fras blir ett litet upphöjt frågetecken. Tryck visar förklaringen.
   // En not som börjar med #12 hör ihop med fråga 12 i Discord-tråden.
-  const OVIKT = '[inte viktigt] ';
+  const OVIKT = '[inte viktigt] '; // sparas så i databasen; på sidan heter valet "Ser ok ut"
   const parseNote = (n) => { const m = /^#(\d+) /.exec(n); return m ? { id: Number(m[1]), text: n.slice(m[0].length) } : { text: n }; };
   // En fråga kan ligga som ett meddelande på kampanjens plats, eller vara ett eget inlägg i kampanjens forum (då har den en egen trad).
   const discord = (q) => `https://discord.com/channels/${GUILD}/${q.trad || D.fragor.trad}/${q.mid}`;
@@ -82,8 +83,8 @@
     return h('div', { class: 'note', role: 'status', onclick: (e) => { if (!e.target.closest('a, button')) { note = null; draw(); } } }, h('b', {}, '? '), o.text,
       q && q.mid && D.fragor.trad && h('a', { href: discord(q), target: '_blank', rel: 'noopener noreferrer' }, 'Frågan finns i Discord ›'),
       mal && h('div', { class: 'val' },
-        h('button', { type: 'button', onclick: () => { note = null; openSheetFor(mal); } }, 'Lägg till här'),
-        !q && h('button', { type: 'button', disabled: busy, onclick: () => dismiss(mal, o.text) }, 'Inte viktigt')));
+        h('button', { type: 'button', onclick: () => { note = null; openSheetFor(mal); } }, 'Korrigera'),
+        !q && h('button', { type: 'button', disabled: busy, onclick: () => dismiss(mal, o.text) }, 'Ser ok ut')));
   }
   async function dismiss(mal, text) {
     if (busy) return; const [typ, id] = mal.split(':'); busy = true; draw();
@@ -110,7 +111,7 @@
   // ---- tillagt ----
   const hemText = (t) => t.hem.typ === 'pass' ? (() => { const p = D.passAv.get(t.hem.id); return p ? (p.nr ? `Pass ${p.nr} · ` : '') + p.titel : 'Ett pass'; })() : t.hem.typ === 'namn' ? (D.namnAv.get(t.hem.id)?.namn || 'Ett namn') : 'Inget särskilt';
   const addItem = (t, where) => h('li', {},
-    t.text && (t.text.startsWith(OVIKT) ? h('p', {}, 'Tog bort ett frågetecken som inte viktigt: ', h('i', {}, t.text.slice(OVIKT.length))) : h('p', {}, linkify(t.text))),
+    t.text && (t.text.startsWith(OVIKT) ? h('p', {}, 'Sa att det här ser ok ut: ', h('i', {}, t.text.slice(OVIKT.length))) : h('p', {}, linkify(t.text))),
     t.url && h('img', { src: t.url, alt: t.text ? '' : 'Bild från ' + t.vem, loading: 'lazy' }),
     h('div', { class: 'by' }, t.vem, ' · ', day(t.nar, { day: 'numeric', month: 'long' }), t.status === 'invavt' && ' · infört i texten',
       where && [' · ', t.hem.typ === 'kampanj' ? hemText(t) : h('button', { class: 'hem', type: 'button', onclick: () => (t.hem.typ === 'pass' ? go('pass', 'pass', t.hem.id) : go(TAB_OF[D.namnAv.get(t.hem.id)?.typ] || 'platser', 'namn', t.hem.id)) }, hemText(t))],
@@ -262,12 +263,16 @@
   let intro = false; try { intro = !localStorage.getItem('dbg-intro'); } catch { /* utan lagring visas den inte */ }
   function closeIntro() { intro = false; try { localStorage.setItem('dbg-intro', '1'); } catch { /* ok */ } draw(); }
   function introView() {
+    // Forumets namn med Discords symbol för en forumkanal (pratbubblor), som länk dit när kampanjen har ett forum.
+    const bubblor = svg('<path d="M4 5h11v8H9l-3 3v-3H4z"/><path d="M17 9h3v8h-2v3l-3-3h-5"/>', 15, 2), namn = h('b', { class: 'kanal' }, bubblor, kampanj);
+    const forum = D.fragor && D.fragor.trad ? h('a', { href: `https://discord.com/channels/${GUILD}/${D.fragor.trad}`, target: '_blank', rel: 'noopener noreferrer', class: 'kanal' }, namn) : namn;
     const rad = (ikon, rubrik, text) => h('div', { class: 'rad' }, h('span', { class: 'ik' }, svg(ikon, 20, 2)), h('div', {}, h('b', {}, rubrik), h('p', {}, text)));
     return [h('div', { class: 'scrim', onclick: closeIntro }),
       h('div', { class: 'intro', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'intro-h' },
         h('div', { class: 'meta' }, 'Arkivet'), h('h2', { id: 'intro-h' }, D.kampanj.namn),
         h('p', {}, 'Här är kampanjen som vi minns den: pass för pass, med rollpersoner, platser och personer.'),
-        rad(I.plus, 'Lägg till', 'Tryck på plus när du vill lägga till något: en kommentar, en bild eller en länk. Det sparas med ditt namn och blir ett inlägg i Discord.'),
+        rad(I.plus, 'Lägg till', ['Tryck på plus när du vill lägga till något: en kommentar, en bild eller en länk. Det sparas med ditt namn och blir ett inlägg under ', forum, ' i Discord.']),
+        rad(I.q, 'Frågetecken', 'Ett litet frågetecken i texten visar något vi är mindre säkra på. Tryck på det och välj Korrigera om du vet bättre, eller Ser ok ut om det stämmer.'),
         rad(I.x, 'Ta bort', 'Det du har lagt till syns på stället och i loggen. Tryck Ta bort där, så försvinner det helt, också ur Discord.'),
         h('button', { class: 'go', type: 'button', onclick: closeIntro }, 'Börja läsa'))];
   }
