@@ -4,7 +4,7 @@
   const GUILD = '1584151089983524887';
   const TABS = [['pass', 'Pass'], ['figurer', 'Rollpersoner'], ['platser', 'Platser'], ['personer', 'Personer'], ['logg', 'Logg']];
   const TAB_OF = { rollfigur: 'figurer', plats: 'platser', foremal: 'platser', bordet: 'platser', person: 'personer' };
-  let D = null, tab = 'pass', busy = false, sheet = null, light = null, toast = '', toastT = 0, linkRe = null, linkTo = null;
+  let D = null, tab = 'pass', busy = false, sheet = null, light = null, toast = '', toastT = 0, note = null, linkRe = null, linkTo = null;
   const open = new Set();
 
   const h = (tag, attrs, ...kids) => {
@@ -56,6 +56,10 @@
     }
     out.push(t.slice(last)); return out;
   }
+  // Osäkerhet: [?:förklaring] efter en fras blir ett litet upphöjt frågetecken. Tryck visar förklaringen.
+  const qm = (n) => h('button', { class: 'qm', type: 'button', 'aria-label': 'Osäkert. ' + n, 'aria-expanded': note === n ? 'true' : 'false', onclick: (e) => { e.stopPropagation(); note = note === n ? null : n; draw(); } }, '?');
+  const marked = (t, self) => String(t || '').split(/\[\?:([^\]]*)\]/g).map((x, i) => (i % 2 ? qm(x) : rich(x, self)));
+  const hasMark = (list) => (list || []).some((t) => /\[\?:/.test(t));
   const linkify = (t) => t.split(/(https?:\/\/[^\s]+)/g).map((s, i) => (i % 2 ? h('a', { href: s, target: '_blank', rel: 'noopener noreferrer' }, s) : s));
 
   // ---- navigering ----
@@ -94,13 +98,13 @@
   function say(t) { toast = t; clearTimeout(toastT); toastT = setTimeout(() => { toast = ''; draw(); }, 3500); }
 
   // ---- flikarna ----
-  const thin = (p) => /^Vad som hände( i (äventyret|spelet))? syns inte/.test(p.text?.[0] || '');
-  const sure = { troligt: ' · troligt', mojligt: ' · möjligt pass' };
+  const sure = { troligt: 'Kvällen syns i planeringen i gruppen, men ingen skrev efteråt om vad som hände.', mojligt: 'Det är inte säkert att det spelades den här kvällen.' };
   function passCard(p) {
-    return h('article', { class: 'card' + (thin(p) ? ' thin' : ''), id: 'm-pass-' + p.id, 'data-mal': 'pass:' + p.id, 'data-label': (p.nr ? `Pass ${p.nr} · ` : '') + p.titel },
-      h('div', { class: 'meta' }, p.nr ? `Pass ${p.nr} · ` : '', day(p.datum), sure[p.sakerhet] || ''),
+    const q = sure[p.sakerhet] && !hasMark(p.text) ? qm(sure[p.sakerhet]) : null;
+    return h('article', { class: 'card', id: 'm-pass-' + p.id, 'data-mal': 'pass:' + p.id, 'data-label': (p.nr ? `Pass ${p.nr} · ` : '') + p.titel },
+      h('div', { class: 'meta' }, p.nr ? [`Pass ${p.nr}`, p.nr && q, ' · '] : '', day(p.datum), !p.nr && q),
       h('h3', { class: 'ttl' }, p.titel),
-      (p.text || []).map((t) => h('p', { class: 'txt' }, rich(t))),
+      (p.text || []).map((t) => h('p', { class: 'txt' }, marked(t))),
       (p.citat || []).map((c) => h('p', { class: 'q' }, c)),
       pics(p.bilder), adds('pass', p.id));
   }
@@ -121,7 +125,7 @@
     }
     return out;
   }
-  const between = (m) => h('div', { class: 'mellan' }, h('div', { class: 'meta' }, day(m.datum)), h('p', {}, m.text), pics(m.bilder));
+  const between = (m) => h('div', { class: 'mellan' }, h('div', { class: 'meta' }, day(m.datum)), h('p', {}, marked(m.text)), pics(m.bilder));
   function tabFigurer() {
     const k = D.kampanj;
     return [h('p', { class: 'sub', style: 'margin-top:0' }, 'Figurerna och de som spelade dem. Tryck på ett passnummer för att läsa kvällen.'),
@@ -221,12 +225,14 @@
       h('main', { class: 'w' }, body, h('p', { class: 'foot' }, `Inloggad som ${D.jag?.namn || ''}. `, h('a', { href: '/auth/logout' }, 'Logga ut'))),
       !sheet && h('button', { class: 'fab', type: 'button', 'aria-label': 'Lägg till något', onclick: openSheet }, svg(I.plus, 26, 2)),
       toast && h('div', { class: 'toast', role: 'status' }, toast),
+      note && h('div', { class: 'note', role: 'status' }, h('b', {}, '? '), note),
       sheet && sheetView(),
       light && h('button', { class: 'lb', type: 'button', 'aria-label': 'Stäng bilden', onclick: () => { light = null; draw(); } }, h('img', { src: light.url, alt: light.text || '' }), light.text && h('span', {}, light.text))].flat(Infinity).filter((x) => x != null && x !== false && x !== ''));
     if (sheet) { const t = document.getElementById('nytt'); t.value = sheet.text; if (sel) { t.focus({ preventScroll: true }); t.setSelectionRange(...sel); } }
     scrollTo(0, y);
   }
-  addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; if (light) { light = null; draw(); } else if (sheet) closeSheet(); });
+  addEventListener('click', () => { if (note) { note = null; draw(); } });
+  addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; if (note) { note = null; draw(); } else if (light) { light = null; draw(); } else if (sheet) closeSheet(); });
 
   const first = location.hash.slice(1); if (TABS.some(([id]) => id === first)) tab = first;
   api({ action: 'kampanj' }).then((j) => { D = j; prep(); document.title = D.kampanj.namn + ' · DBG'; draw(); }, (e) => app.replaceChildren(h('p', { class: 'wait' }, e.message)));

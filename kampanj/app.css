@@ -75,3 +75,11 @@ input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
 .wait{padding:60px 20px;text-align:center}
 details.om{margin-top:10px;font-size:14.5px;color:var(--soft)}details.om summary{cursor:pointer;min-height:36px;display:flex;align-items:center;font-weight:700}
 .foot{margin-top:30px;font-size:13.5px;color:var(--soft)}
+
+/* Osäkerhet: litet upphöjt frågetecken vid frasen, förklaringen i en ruta nertill */
+.qm{appearance:none;-webkit-appearance:none;border:0;background:none;padding:0 2px 0 1px;margin:0;font:inherit;font-size:.7em;font-weight:800;color:var(--gold);vertical-align:baseline;line-height:1;cursor:pointer;position:relative;top:-.5em}
+.qm::before{content:"";position:absolute;inset:-12px -8px}
+.qm[aria-expanded=true]{color:var(--hot)}
+.meta .qm{font-size:.95em;letter-spacing:0}
+.note{position:fixed;left:12px;right:12px;max-width:520px;margin:0 auto;bottom:calc(90px + env(safe-area-inset-bottom));background:var(--ink);color:var(--card);padding:12px 16px;border-radius:14px;font-size:15px;line-height:1.4;z-index:7;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+.note b{color:#e7c56a}
