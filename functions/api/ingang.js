@@ -14,12 +14,13 @@ export async function onRequestPost({ request, env }) {
     method: 'POST',
     body: new URLSearchParams({ client_id: CLIENT_ID, client_secret: env.DISCORD_CLIENT_SECRET, grant_type: 'authorization_code', code }),
   });
-  if (!tok.ok) return json({ fel: 'discord', kod: tok.status }, 502);
+  // 401 och inte 502: Cloudflare byter ut ett 502-svar mot sin egen felsida.
+  if (!tok.ok) return json({ fel: 'discord', kod: tok.status }, 401);
   const { access_token } = await tok.json();
 
   const res = await fetch(`${api}/api/v10/users/@me/guilds/${GUILD}/member`, { headers: { Authorization: 'Bearer ' + access_token } });
   if (res.status === 404) return json({ fel: 'medlem' }, 403);
-  if (!res.ok) return json({ fel: 'discord', kod: res.status }, 502);
+  if (!res.ok) return json({ fel: 'discord', kod: res.status }, 401);
   const m = await res.json();
 
   // Kortare än på webben: sessionen ligger bara i sidans minne och hämtas på nytt varje gång sidan öppnas i Discord.
