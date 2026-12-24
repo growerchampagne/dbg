@@ -277,11 +277,18 @@
     else { if (TABS.some(([x]) => x === t)) tab = t; draw(); }
   }
   // Inne i Discord: handskakning, be Discord intyga vem det är, byt koden mot en session. Sedan lyssnar sidan efter nya knapptryck i kanalen.
+  // Varje steg skrivs ut medan sidan väntar, så att det syns var det tar stopp om något hänger sig.
+  const stage = (t) => app.replaceChildren(h('p', { class: 'wait' }, t));
+  const within = (p, s, msg) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error(msg)), s * 1000))]);
   async function enter() {
+    stage('Öppnar arkivet … (1 av 4: laddar)');
     await new Promise((ok, no) => { const s = document.createElement('script'); s.src = '../discord-sdk.js'; s.onload = ok; s.onerror = () => no(new Error('Discords del av sidan gick inte att ladda.')); document.head.appendChild(s); });
-    sdk = new window.DiscordSDK(APP); await sdk.ready();
+    stage('Öppnar arkivet … (2 av 4: väntar på Discord)');
+    sdk = new window.DiscordSDK(APP); await within(sdk.ready(), 20, 'Discord svarade inte (steg 2). Stäng och öppna igen.');
+    stage('Öppnar arkivet … (3 av 4: Discord intygar vem du är. Godkänn om en ruta kommer upp)');
     let code;
-    try { ({ code } = await sdk.commands.authorize({ client_id: APP, response_type: 'code', state: '', prompt: 'none', scope: ['identify', 'guilds.members.read'] })); } catch { throw new Error('Du behöver godkänna i Discord för att läsa arkivet. Stäng och öppna igen.'); }
+    try { ({ code } = await within(sdk.commands.authorize({ client_id: APP, response_type: 'code', state: '', prompt: 'none', scope: ['identify', 'guilds.members.read'] }), 90, 'tid')); } catch (e) { throw new Error(e && e.message === 'tid' ? 'Discord svarade inte på frågan om vem du är (steg 3). Stäng och öppna igen.' : 'Discord godkände inte (steg 3): ' + ((e && (e.message || e.code)) || 'okänt fel') + '. Stäng och öppna igen.'); }
+    stage('Öppnar arkivet … (4 av 4: hämtar kampanjen)');
     const r = await fetch('/api/dbg-ingang', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ vad: 'ingang', code }) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok || !j.s) throw new Error(MSG[j.fel] || 'Inloggningen via Discord gick inte igenom. Stäng och öppna igen.');
