@@ -42,7 +42,8 @@ export async function onRequestGet({ request, env, params }) {
   if (!res.ok) return page('Fel', `<h1>Kunde inte läsa medlemskapet</h1><p>Felkod ${res.status}.</p>${again}`, 502);
   const m = await res.json();
 
-  const days = 7;
+  // 90 dagar (Rasmus, 2026-12-24): länkarna från Discord är bara smidiga när man redan är inloggad. Följden är att den som lämnar servern kommer in lika länge till.
+  const days = 90;
   const session = await sign(env, { id: m.user.id, name: m.nick || m.user.global_name || m.user.username, avatar: m.user.avatar, exp: Date.now() + days * 864e5 });
   const headers = new Headers({ Location: safeNext(cookie(request, 'dbg_next')) });
   headers.append('Set-Cookie', setCookie('dbg_s', session, days * 86400));
