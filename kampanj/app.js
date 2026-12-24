@@ -72,14 +72,15 @@
   // En not som börjar med #12 hör ihop med fråga 12 i Discord-tråden.
   const OVIKT = '[inte viktigt] ';
   const parseNote = (n) => { const m = /^#(\d+) /.exec(n); return m ? { id: Number(m[1]), text: n.slice(m[0].length) } : { text: n }; };
-  const discord = (mid) => `https://discord.com/channels/${GUILD}/${D.fragor.trad}/${mid}`;
+  // En fråga kan ligga som ett meddelande på kampanjens plats, eller vara ett eget inlägg i kampanjens forum (då har den en egen trad).
+  const discord = (q) => `https://discord.com/channels/${GUILD}/${q.trad || D.fragor.trad}/${q.mid}`;
   const nkey = (n, mal) => (mal || '') + '|' + n;
   const qm = (n, mal) => h('button', { class: 'qm', type: 'button', 'aria-label': 'Osäkert. ' + parseNote(n).text, 'aria-expanded': note && note.k === nkey(n, mal) ? 'true' : 'false', onclick: (e) => { e.stopPropagation(); note = note && note.k === nkey(n, mal) ? null : { k: nkey(n, mal), n, mal }; draw(); } }, '?');
   // Raden som kommer upp. Man kan alltid lägga till något där. Ett litet frågetecken utan fråga i Discord kan också tas bort som oviktigt.
   function noteView() {
     const o = parseNote(note.n), q = o.id && D.fragaAv.get(o.id), mal = note.mal;
     return h('div', { class: 'note', role: 'status', onclick: (e) => { if (!e.target.closest('a, button')) { note = null; draw(); } } }, h('b', {}, '? '), o.text,
-      q && q.mid && D.fragor.trad && h('a', { href: discord(q.mid), target: '_blank', rel: 'noopener noreferrer' }, 'Frågan finns i Discord ›'),
+      q && q.mid && D.fragor.trad && h('a', { href: discord(q), target: '_blank', rel: 'noopener noreferrer' }, 'Frågan finns i Discord ›'),
       mal && h('div', { class: 'val' },
         h('button', { type: 'button', onclick: () => { note = null; openSheetFor(mal); } }, 'Lägg till här'),
         !q && h('button', { type: 'button', disabled: busy, onclick: () => dismiss(mal, o.text) }, 'Inte viktigt')));
@@ -184,7 +185,7 @@
       h('p', { class: 'sub' }, 'Det som har lagts till i kampanjen, nyast först. Texterna ändras inte av sig själva.'),
       f.trad && h('p', { class: 'txt' }, h('a', { href: `https://discord.com/channels/${GUILD}/${f.trad}`, target: '_blank', rel: 'noopener noreferrer' }, 'Kampanjens tråd i Discord ›')),
       qs.length && [h('h2', { class: 'grp' }, `Frågor till gänget (${qs.length})`), h('p', { class: 'sub', style: 'margin-top:2px' }, 'Samtalet förs i Discord. Här syns var i arkivet varje fråga hör hemma.'),
-        h('ul', { class: 'qs' }, qs.map((q) => h('li', {}, h('a', { href: discord(q.mid), target: '_blank', rel: 'noopener noreferrer' }, q.fraga),
+        h('ul', { class: 'qs' }, qs.map((q) => h('li', {}, h('a', { href: discord(q), target: '_blank', rel: 'noopener noreferrer' }, q.fraga),
           h('div', { class: 'by' }, q.till && `Till ${q.till} · `, q.pass && D.passAv.get(q.pass) ? h('button', { class: 'hem', type: 'button', onclick: () => go('pass', 'pass', q.pass) }, hemText({ hem: { typ: 'pass', id: q.pass } }))
             : q.namn && D.namnAv.get(q.namn) ? h('button', { class: 'hem', type: 'button', onclick: () => go(TAB_OF[D.namnAv.get(q.namn).typ] || 'platser', 'namn', q.namn) }, D.namnAv.get(q.namn).namn) : 'Hela kampanjen')))),
         h('h2', { class: 'grp' }, 'Tillagt')],
