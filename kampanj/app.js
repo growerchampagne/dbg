@@ -34,7 +34,7 @@
   // ---- data ----
   function prep() {
     D.passAv = new Map(D.pass.map((p) => [p.id, p])); D.passNr = new Map(D.pass.filter((p) => p.nr).map((p) => [p.nr, p]));
-    D.namnAv = new Map(D.namn.map((n) => [n.id, n])); D.delAv = new Map(D.delar.map((d) => [d.id, d]));
+    D.namnAv = new Map(D.namn.map((n) => [n.id, n])); D.delAv = new Map(D.delar.map((d) => [d.id, d])); D.fragaAv = new Map((D.fragor.lista || []).map((q) => [q.id, q]));
     D.vid = new Map();
     for (const t of D.tillagt) { const k = key(t.hem.typ, t.hem.id); D.vid.set(k, [...(D.vid.get(k) || []), t]); }
     linkTo = new Map(); const words = [];
@@ -57,7 +57,15 @@
     out.push(t.slice(last)); return out;
   }
   // Osäkerhet: [?:förklaring] efter en fras blir ett litet upphöjt frågetecken. Tryck visar förklaringen.
-  const qm = (n) => h('button', { class: 'qm', type: 'button', 'aria-label': 'Osäkert. ' + n, 'aria-expanded': note === n ? 'true' : 'false', onclick: (e) => { e.stopPropagation(); note = note === n ? null : n; draw(); } }, '?');
+  // En not som börjar med #12 hör ihop med fråga 12 i Discord-tråden.
+  const parseNote = (n) => { const m = /^#(\d+) /.exec(n); return m ? { id: Number(m[1]), text: n.slice(m[0].length) } : { text: n }; };
+  const discord = (mid) => `https://discord.com/channels/${GUILD}/${D.fragor.trad}/${mid}`;
+  const qm = (n) => h('button', { class: 'qm', type: 'button', 'aria-label': 'Osäkert. ' + parseNote(n).text, 'aria-expanded': note === n ? 'true' : 'false', onclick: (e) => { e.stopPropagation(); note = note === n ? null : n; draw(); } }, '?');
+  function noteView() {
+    const o = parseNote(note), q = o.id && D.fragaAv.get(o.id);
+    return h('div', { class: 'note', role: 'status', onclick: (e) => { if (!e.target.closest('a')) { note = null; draw(); } } }, h('b', {}, '? '), o.text,
+      q && q.mid && D.fragor.trad && h('a', { href: discord(q.mid), target: '_blank', rel: 'noopener noreferrer' }, 'Frågan finns i Discord ›'));
+  }
   const marked = (t, self) => String(t || '').split(/\[\?:([^\]]*)\]/g).map((x, i) => (i % 2 ? qm(x) : rich(x, self)));
   const linkify = (t) => t.split(/(https?:\/\/[^\s]+)/g).map((s, i) => (i % 2 ? h('a', { href: s, target: '_blank', rel: 'noopener noreferrer' }, s) : s));
 
@@ -129,11 +137,11 @@
     const k = D.kampanj;
     return [h('p', { class: 'sub', style: 'margin-top:0' }, 'Figurerna och de som spelade dem. Tryck på ett passnummer för att läsa kvällen.'),
       D.namn.filter((n) => n.typ === 'rollfigur').map((n) => h('article', { class: 'card', id: 'm-namn-' + n.id, 'data-mal': 'namn:' + n.id, 'data-label': n.namn },
-        h('div', { class: 'meta' }, [n.spelare, n.vad].filter(Boolean).join(' · ')), h('h3', { class: 'ttl' }, n.namn), h('p', { class: 'txt' }, rich(n.text, n.id)), pics(n.bilder), passChips(n.pass), adds('namn', n.id))),
+        h('div', { class: 'meta' }, [n.spelare, n.vad].filter(Boolean).join(' · ')), h('h3', { class: 'ttl' }, n.namn), h('p', { class: 'txt' }, marked(n.text, n.id)), pics(n.bilder), passChips(n.pass), adds('namn', n.id))),
       h('h2', { class: 'grp' }, 'Bakom skärmen'),
       h('article', { class: 'card' }, h('div', { class: 'meta' }, 'Spelledare'), h('h3', { class: 'ttl' }, k.sl + (k.sl_kallas ? `, ”${k.sl_kallas}”` : '')), k.sl_text && h('p', { class: 'txt' }, k.sl_text))];
   }
-  const nameRow = (n) => h('div', { class: 'row', id: 'm-namn-' + n.id, 'data-mal': 'namn:' + n.id, 'data-label': n.namn }, h('b', {}, n.namn), h('p', { class: 'txt' }, rich(n.text, n.id)), pics(n.bilder), passChips(n.pass), adds('namn', n.id));
+  const nameRow = (n) => h('div', { class: 'row', id: 'm-namn-' + n.id, 'data-mal': 'namn:' + n.id, 'data-label': n.namn }, h('b', {}, n.namn), h('p', { class: 'txt' }, marked(n.text, n.id)), pics(n.bilder), passChips(n.pass), adds('namn', n.id));
   function byDel(list, rest) {
     const out = []; let cur;
     for (const n of list) {
@@ -148,10 +156,15 @@
     h('h2', { class: 'grp' }, 'Vid bordet'), h('p', { class: 'sub', style: 'margin-top:2px' }, 'Det som hörde till kvällarna på riktigt.'), D.namn.filter((n) => n.typ === 'bordet').map(nameRow)];
   const tabPersoner = () => [h('p', { class: 'sub', style: 'margin-top:0' }, 'Alla andra: vänner, bybor, gåtor och motståndare, i den ordning de dök upp.'), byDel(D.namn.filter((n) => n.typ === 'person'), 'Utan känt pass')];
   function tabLogg() {
-    seen(true); const f = D.fragor;
+    seen(true); const f = D.fragor, qs = f.lista || [];
     return [h('h2', { class: 'grp', style: 'margin-top:4px' }, 'Logg'),
       h('p', { class: 'sub' }, 'Det som har lagts till i kampanjen, nyast först. Texterna ändras inte av sig själva.'),
-      f.trad && h('p', { class: 'txt' }, h('a', { href: `https://discord.com/channels/${GUILD}/${f.trad}`, target: '_blank', rel: 'noopener noreferrer' }, f.antal ? `${f.antal} öppna frågor i Discord-tråden ›` : 'Kampanjens tråd i Discord ›')),
+      f.trad && h('p', { class: 'txt' }, h('a', { href: `https://discord.com/channels/${GUILD}/${f.trad}`, target: '_blank', rel: 'noopener noreferrer' }, 'Kampanjens tråd i Discord ›')),
+      qs.length && [h('h2', { class: 'grp' }, `Frågor till gänget (${qs.length})`), h('p', { class: 'sub', style: 'margin-top:2px' }, 'Samtalet förs i Discord. Här syns var i arkivet varje fråga hör hemma.'),
+        h('ul', { class: 'qs' }, qs.map((q) => h('li', {}, h('a', { href: discord(q.mid), target: '_blank', rel: 'noopener noreferrer' }, q.fraga),
+          h('div', { class: 'by' }, q.till && `Till ${q.till} · `, q.pass && D.passAv.get(q.pass) ? h('button', { class: 'hem', type: 'button', onclick: () => go('pass', 'pass', q.pass) }, hemText({ hem: { typ: 'pass', id: q.pass } }))
+            : q.namn && D.namnAv.get(q.namn) ? h('button', { class: 'hem', type: 'button', onclick: () => go(TAB_OF[D.namnAv.get(q.namn).typ] || 'platser', 'namn', q.namn) }, D.namnAv.get(q.namn).namn) : 'Hela kampanjen')))),
+        h('h2', { class: 'grp' }, 'Tillagt')],
       D.tillagt.length ? h('ul', { class: 'adds', style: 'margin-top:14px' }, D.tillagt.map((t) => addItem(t, true))) : h('p', { class: 'txt', style: 'margin-top:14px' }, 'Inget är tillagt än. Plusknappen finns alltid nere i hörnet: en kommentar, en bild eller en länk, vid det du läser eller utan något särskilt hem.')];
   }
   // Punkten på loggfliken: något har lagts till sedan man tittade där sist. Sparas bara i den här webbläsaren.
@@ -224,13 +237,14 @@
       h('main', { class: 'w' }, body, h('p', { class: 'foot' }, `Inloggad som ${D.jag?.namn || ''}. `, h('a', { href: '/auth/logout' }, 'Logga ut'))),
       !sheet && h('button', { class: 'fab', type: 'button', 'aria-label': 'Lägg till något', onclick: openSheet }, svg(I.plus, 26, 2)),
       toast && h('div', { class: 'toast', role: 'status' }, toast),
-      note && h('div', { class: 'note', role: 'status' }, h('b', {}, '? '), note),
+      note && noteView(),
       sheet && sheetView(),
       light && h('button', { class: 'lb', type: 'button', 'aria-label': 'Stäng bilden', onclick: () => { light = null; draw(); } }, h('img', { src: light.url, alt: light.text || '' }), light.text && h('span', {}, light.text))].flat(Infinity).filter((x) => x != null && x !== false && x !== ''));
     if (sheet) { const t = document.getElementById('nytt'); t.value = sheet.text; if (sel) { t.focus({ preventScroll: true }); t.setSelectionRange(...sel); } }
     scrollTo(0, y);
   }
-  addEventListener('click', () => { if (note) { note = null; draw(); } });
+  // Ett tryck var som helst utanför noten stänger den. pointerdown, eftersom click inte når hit från vanlig text på iPhone.
+  addEventListener('pointerdown', (e) => { if (note && !(e.target.closest && e.target.closest('.qm, .note'))) { note = null; draw(); } }, true);
   addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; if (note) { note = null; draw(); } else if (light) { light = null; draw(); } else if (sheet) closeSheet(); });
 
   const first = location.hash.slice(1); if (TABS.some(([id]) => id === first)) tab = first;
