@@ -523,10 +523,10 @@ if(/\.discordsays\.com$/.test(location.hostname)){
     document.querySelectorAll('style,link[rel=stylesheet]').forEach(e=>e.remove());H.classList.remove('dc-wait');document.body.removeAttribute('class');
     document.body.innerHTML='<div id="app"><p class="wait">Öppnar arkivet …</p></div>';document.body.dataset.kampanj=m[1];
     try{history.replaceState(null,'',location.pathname+location.search+'#'+m[2])}catch(e){}
-    const l=document.createElement('link');l.rel='stylesheet';l.href='kampanj/app.css?v=12';document.head.appendChild(l);
-    const k=document.createElement('script');k.src='kampanj/app.js?v=12';document.body.appendChild(k);return true};
+    const l=document.createElement('link');l.rel='stylesheet';l.href='kampanj/app.css?v=13';document.head.appendChild(l);
+    const k=document.createElement('script');k.src='kampanj/app.js?v=13';document.body.appendChild(k);return true};
   // För att det ska gå fort görs tre saker samtidigt: kampanjsidans kod hämtas i förväg, Discords del laddas och handskakar, och vi frågar vilken knapp det var.
-  for(const[u,a]of[['kampanj/app.js?v=12','script'],['kampanj/app.css?v=12','style']]){const l=document.createElement('link');l.rel='preload';l.as=a;l.href=u;document.head.appendChild(l)}
+  for(const[u,a]of[['kampanj/app.js?v=13','script'],['kampanj/app.css?v=13','style']]){const l=document.createElement('link');l.rel='preload';l.as=a;l.href=u;document.head.appendChild(l)}
   window.dbgSdkP=(async()=>{await new Promise((ok,no)=>{const s=document.createElement('script');s.src='discord-sdk.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)});
     const sdk=new window.DiscordSDK('1584311845135720662');window.dbgSdk=sdk;await sdk.ready();return sdk})();window.dbgSdkP.catch(()=>{});
   (async()=>{try{
