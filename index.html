@@ -517,13 +517,17 @@ if(/\.discordsays\.com$/.test(location.hostname)){
   // Stänger man luckan i Discord på datorn stänger vi hela aktiviteten. På mobilen låter vi den leva och byter lucka i stället,
   // eftersom mobilappen inte kan starta en ny aktivitet i samma kanal strax efter att den förra stängts.
   const _close=close;close=function(){_close();const sdk=window.dbgSdk;if(viaButton&&sdk&&sdk.platform!=='mobile'){try{sdk.close(1000,'Lucka stängd')}catch(e){}}};
+  // En knapp som gäller en kampanj (till exempel runelords-pass-54) hör till kampanjsidan: gå dit direkt, före handskakningen.
+  const kamp=t=>{const m=String(t||'').match(/^([a-z0-9]+)-(.+)$/);if(!m||m[1]==='lucka')return false;location.replace('kampanj/'+(location.search||'?')+'&k='+m[1]+'#'+m[2]);return true};
   (async()=>{try{
+    const ch0=new URLSearchParams(location.search).get('channel_id');
+    if(ch0){try{const j=await(await fetch('/api/dbg-activity?channel_id='+encodeURIComponent(ch0),{cache:'no-store'})).json();if(j.id&&kamp(j.target))return}catch(e){}}
     await new Promise((ok,no)=>{const s=document.createElement('script');s.src='discord-sdk.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)});
     const sdk=new window.DiscordSDK('1584311845135720662');await sdk.ready();window.dbgSdk=sdk;
     const ch=sdk.channelId||new URLSearchParams(location.search).get('channel_id');
     const check=async()=>{try{
       const r=await fetch('/api/dbg-activity?channel_id='+encodeURIComponent(ch),{cache:'no-store'});const j=await r.json();
-      if(j.id&&j.id!==lastId){lastId=j.id;const m=String(j.target||'').match(/^lucka-(\d{1,2})$/);if(m){const n=+m[1];if(n>=1&&n<=24){viaButton=true;go(n)}}}
+      if(j.id&&j.id!==lastId){lastId=j.id;if(kamp(j.target))return;const m=String(j.target||'').match(/^lucka-(\d{1,2})$/);if(m){const n=+m[1];if(n>=1&&n<=24){viaButton=true;go(n)}}}
     }catch(e){}};
     await check();reveal();
     // En ny knapp medan aktiviteten redan kör: byt till den nya luckan.

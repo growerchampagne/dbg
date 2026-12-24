@@ -1,6 +1,10 @@
 // Kampanjsidan: läsa en hel kampanj och lägga till med plusknappen. Allt innehåll hämtas via /api/kampanj efter inloggning.
 (() => {
-  const kampanj = document.body.dataset.kampanj, app = document.getElementById('app');
+  // Sidan körs på två ställen: på dbget.al efter vanlig inloggning, och inne i Discord (som Activity), där Discord intygar vem man är.
+  const DC = /\.discordsays\.com$/.test(location.hostname), APP = '1584311845135720662';
+  const kampanj = document.body.dataset.kampanj || (/^[a-z0-9-]{1,40}$/.exec(new URLSearchParams(location.search).get('k') || '') || [])[0], app = document.getElementById('app');
+  if (!DC && !document.body.dataset.kampanj) { location.replace('/' + (kampanj || 'runelords') + location.hash); return; }
+  let sdk = null, sess = null;
   const GUILD = '1584151089983524887';
   const TABS = [['pass', 'Pass'], ['figurer', 'Rollpersoner'], ['platser', 'Platser'], ['personer', 'Personer'], ['logg', 'Logg']];
   const TAB_OF = { rollfigur: 'figurer', plats: 'platser', foremal: 'platser', bordet: 'platser', person: 'personer' };
@@ -20,10 +24,13 @@
     up: '<path d="M12 19V6M6.5 11.5L12 6l5.5 5.5"/>', plus: '<path d="M12 5v14M5 12h14"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>',
     log: '<path d="M8 7h11M8 12h11M8 17h11"/><circle cx="4.5" cy="7" r=".6"/><circle cx="4.5" cy="12" r=".6"/><circle cx="4.5" cy="17" r=".6"/>',
   };
-  const MSG = { utloggad: 'Du har loggats ut. Ladda om sidan och logga in igen.', stangt: 'Arkivet är under uppbyggnad och inte öppet för alla än.', saknas: 'Det gick inte att hitta. Ladda om sidan och försök igen.', bild: 'Bilden gick inte att spara. Prova en annan.', tomt: 'Skriv något eller välj en bild först.', manga: 'Det blev många tillägg i dag. Försök igen i morgon.' };
+  const MSG = { utloggad: 'Du har loggats ut. Ladda om sidan och logga in igen.', discord: 'Discord godkände inte inloggningen. Stäng och öppna igen.', medlem: 'Arkivet är bara för dem som är med på DBG-servern.', stangt: 'Arkivet är under uppbyggnad och inte öppet för alla än.', saknas: 'Det gick inte att hitta. Ladda om sidan och försök igen.', bild: 'Bilden gick inte att spara. Prova en annan.', tomt: 'Skriv något eller välj en bild först.', manga: 'Det blev många tillägg i dag. Försök igen i morgon.' };
   async function api(o) {
-    const r = await fetch('/api/kampanj', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kampanj, ...o }) });
-    const j = await r.json().catch(() => ({}));
+    const body = JSON.stringify({ kampanj, ...o }), post = (url, b) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: b });
+    const r = DC ? await post('/api/dbg-ingang', JSON.stringify({ vad: 'kampanj', s: sess, body })) : await post('/api/kampanj', body);
+    // Inne i Discord nås bilderna bara genom samma väg som resten, så länkarna skrivs om dit.
+    const text = (await r.text()).replace(/https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/sign\/([^"?]+)\?token=([^"&]+)/g, (m, fil, token) => (DC ? `/api/dbg-ingang?bild=${fil}&token=${token}` : m));
+    let j = {}; try { j = JSON.parse(text); } catch { /* tomt svar */ }
     if (!r.ok) throw new Error(MSG[j.fel] || 'Något gick fel. Försök igen om en stund.');
     return j;
   }
@@ -249,7 +256,7 @@
     app.replaceChildren(...[
       h('header', { class: 'top w' }, h('small', {}, 'DBG et al. · arkivet'), h('h1', {}, k.namn), h('p', {}, [k.system, 'SL ' + k.sl, k.period, D.passNr.size + ' pass'].filter(Boolean).join(' · '))),
       h('nav', { class: 'tabs' }, h('div', { class: 'w', role: 'tablist', 'aria-label': 'Ingångar' }, TABS.map(([id, name]) => h('button', { class: 'tab' + (id === 'logg' ? ' ic' : ''), type: 'button', role: 'tab', 'aria-selected': String(tab === id), 'aria-label': id === 'logg' ? 'Logg' + (dot ? ', nytt sedan sist' : '') : null, onclick: () => go(id) }, id === 'logg' ? [svg(I.log), dot && h('span', { class: 'dot' })] : name)))),
-      h('main', { class: 'w' }, body, h('p', { class: 'foot' }, `Inloggad som ${D.jag?.namn || ''}. `, h('a', { href: '/auth/logout' }, 'Logga ut'))),
+      h('main', { class: 'w' }, body, h('p', { class: 'foot' }, `Inloggad som ${D.jag?.namn || ''}. `, !DC && h('a', { href: '/auth/logout' }, 'Logga ut'))),
       !sheet && h('button', { class: 'fab', type: 'button', 'aria-label': 'Lägg till något', onclick: openSheet }, svg(I.plus, 26, 2)),
       toast && h('div', { class: 'toast', role: 'status' }, toast),
       note && noteView(),
@@ -263,11 +270,46 @@
   addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; if (note) { note = null; draw(); } else if (light) { light = null; draw(); } else if (sheet) closeSheet(); });
 
   const first = location.hash.slice(1); if (TABS.some(([id]) => id === first)) tab = first;
-  // En länk som slutar på #pass-12 eller #namn-30 öppnar sidan på det stället, till exempel från ett frågekort i Discord.
-  const deep = /^(pass|namn)-(\d+)$/.exec(first);
-  api({ action: 'kampanj' }).then((j) => {
-    D = j; prep(); document.title = D.kampanj.namn + ' · DBG';
-    const id = deep && Number(deep[2]), n = deep && deep[1] === 'namn' && D.namnAv.get(id);
-    if (deep && deep[1] === 'pass' && D.passAv.has(id)) go('pass', 'pass', id); else if (n) go(TAB_OF[n.typ] || 'platser', 'namn', id); else draw();
-  }, (e) => app.replaceChildren(h('p', { class: 'wait' }, e.message)));
+  // Ett mål är en flik (logg), ett pass (pass-12) eller ett namn (namn-30): från länken, eller från knappen i Discord.
+  function openTarget(t) {
+    const m = /^(pass|namn)-(\d+)$/.exec(t || ''), id = m && Number(m[2]), n = m && m[1] === 'namn' && D.namnAv.get(id);
+    if (m && m[1] === 'pass' && D.passAv.has(id)) go('pass', 'pass', id); else if (n) go(TAB_OF[n.typ] || 'platser', 'namn', id);
+    else { if (TABS.some(([x]) => x === t)) tab = t; draw(); }
+  }
+  // Inne i Discord: handskakning, be Discord intyga vem det är, byt koden mot en session. Sedan lyssnar sidan efter nya knapptryck i kanalen.
+  async function enter() {
+    await new Promise((ok, no) => { const s = document.createElement('script'); s.src = '../discord-sdk.js'; s.onload = ok; s.onerror = () => no(new Error('Discords del av sidan gick inte att ladda.')); document.head.appendChild(s); });
+    sdk = new window.DiscordSDK(APP); await sdk.ready();
+    let code;
+    try { ({ code } = await sdk.commands.authorize({ client_id: APP, response_type: 'code', state: '', prompt: 'none', scope: ['identify', 'guilds.members.read'] })); } catch { throw new Error('Du behöver godkänna i Discord för att läsa arkivet. Stäng och öppna igen.'); }
+    const r = await fetch('/api/dbg-ingang', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ vad: 'ingang', code }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.s) throw new Error(MSG[j.fel] || 'Inloggningen via Discord gick inte igenom. Stäng och öppna igen.');
+    sess = j.s;
+    // Länkar ut ur sidan öppnas av Discord.
+    addEventListener('click', (e) => { const a = e.target.closest && e.target.closest('a[href^="http"]'); if (!a) return; e.preventDefault(); sdk.commands.openExternalLink({ url: a.href }).catch(() => {}); }, true);
+  }
+  let lastReq = null;
+  async function request() {
+    const ch = sdk && sdk.channelId; if (!ch) return null;
+    try {
+      const j = await (await fetch('/api/dbg-activity?channel_id=' + encodeURIComponent(ch), { cache: 'no-store' })).json();
+      if (!j.id || j.id === lastReq) return null; lastReq = j.id;
+      const m = /^([a-z0-9]+)-(.+)$/.exec(j.target || ''); if (!m) return null;
+      if (m[1] === kampanj) return m[2];
+      // En knapp för något annat (en lucka i julkalendern, en annan kampanj): gå dit i samma fönster.
+      const q = new URLSearchParams(location.search); q.delete('k');
+      location.replace(m[1] === 'lucka' ? '../?' + q : '?' + q + '&k=' + m[1] + '#' + m[2]);
+    } catch { /* nästa försök */ }
+    return null;
+  }
+  (async () => {
+    if (DC) await enter();
+    D = await api({ action: 'kampanj' }); prep(); document.title = D.kampanj.namn + ' · DBG';
+    openTarget((DC && await request()) || first);
+    if (!DC) return;
+    const again = async () => { if (document.hidden || !D) return; const t = await request(); if (t) openTarget(t); };
+    document.addEventListener('visibilitychange', again);
+    const t0 = Date.now(), iv = setInterval(() => (Date.now() - t0 > 15 * 60e3 ? clearInterval(iv) : again()), 4000);
+  })().catch((e) => app.replaceChildren(h('p', { class: 'wait' }, e.message)));
 })();
