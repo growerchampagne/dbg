@@ -59,7 +59,6 @@
   // Osäkerhet: [?:förklaring] efter en fras blir ett litet upphöjt frågetecken. Tryck visar förklaringen.
   const qm = (n) => h('button', { class: 'qm', type: 'button', 'aria-label': 'Osäkert. ' + n, 'aria-expanded': note === n ? 'true' : 'false', onclick: (e) => { e.stopPropagation(); note = note === n ? null : n; draw(); } }, '?');
   const marked = (t, self) => String(t || '').split(/\[\?:([^\]]*)\]/g).map((x, i) => (i % 2 ? qm(x) : rich(x, self)));
-  const hasMark = (list) => (list || []).some((t) => /\[\?:/.test(t));
   const linkify = (t) => t.split(/(https?:\/\/[^\s]+)/g).map((s, i) => (i % 2 ? h('a', { href: s, target: '_blank', rel: 'noopener noreferrer' }, s) : s));
 
   // ---- navigering ----
@@ -98,9 +97,9 @@
   function say(t) { toast = t; clearTimeout(toastT); toastT = setTimeout(() => { toast = ''; draw(); }, 3500); }
 
   // ---- flikarna ----
-  const sure = { troligt: 'Kvällen syns i planeringen i gruppen, men ingen skrev efteråt om vad som hände.', mojligt: 'Det är inte säkert att det spelades den här kvällen.' };
   function passCard(p) {
-    const q = sure[p.sakerhet] && !hasMark(p.text) ? qm(sure[p.sakerhet]) : null;
+    // En lucka i kvällen visas som ett frågetecken vid passnumret, inte i texten.
+    const q = p.not ? qm(p.not) : null;
     return h('article', { class: 'card', id: 'm-pass-' + p.id, 'data-mal': 'pass:' + p.id, 'data-label': (p.nr ? `Pass ${p.nr} · ` : '') + p.titel },
       h('div', { class: 'meta' }, p.nr ? [`Pass ${p.nr}`, p.nr && q, ' · '] : '', day(p.datum), !p.nr && q),
       h('h3', { class: 'ttl' }, p.titel),
