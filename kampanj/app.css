@@ -99,3 +99,4 @@ details.om{margin-top:10px;font-size:14.5px;color:var(--soft)}details.om summary
 .kanal{white-space:nowrap;color:var(--ink)}.kanal svg{vertical-align:-2px;margin-right:3px}a.kanal{text-decoration:underline}
 .qm.prat{top:-.35em;padding:0 2px 0 2px}.qm.prat svg{display:block}.meta .qm.prat{top:0;vertical-align:-2px}.intro .rad p svg{vertical-align:-2px;color:var(--gold)}
 .note b svg{vertical-align:-2px}
+.note a.tillforum svg{vertical-align:-2px;margin-right:4px}.note a.tillforum span{text-decoration:underline}

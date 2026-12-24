@@ -85,8 +85,9 @@
   function noteView() {
     const o = parseNote(note.n), q = o.id && D.fragaAv.get(o.id), mal = note.mal;
     return h('div', { class: 'note', role: 'status', onclick: (e) => { if (!e.target.closest('a, button')) { note = null; draw(); } } }, h('b', {}, q && q.mid ? [svg(BUBBLOR, 15, 2.2), ' '] : '? '), o.text,
-      q && q.mid && D.fragor.trad && h('a', { href: discord(q), target: '_blank', rel: 'noopener noreferrer' }, 'Frågan finns i forumet ›'),
-      mal && h('div', { class: 'val' },
+      // Vid pratbubblor finns bara en väg: till frågans inlägg i forumet (Rasmus, 2026-12-25). Korrigera och Ser ok ut hör till de små frågetecknen.
+      q && q.mid && D.fragor.trad && h('a', { class: 'tillforum', href: discord(q), target: '_blank', rel: 'noopener noreferrer' }, svg(BUBBLOR, 15, 2.2), h('span', {}, kampanj), ' · Gå till forumet ›'),
+      mal && !(q && q.mid) && h('div', { class: 'val' },
         h('button', { type: 'button', onclick: () => { note = null; openSheetFor(mal); } }, 'Korrigera'),
         !q && h('button', { type: 'button', disabled: busy, onclick: () => dismiss(mal, o.text) }, 'Ser ok ut')));
   }
