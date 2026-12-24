@@ -109,7 +109,7 @@
   }
   function tabPass() {
     const k = D.kampanj, out = [h('p', { class: 'txt' }, k.text)];
-    out.push(h('div', { class: 'chips big', role: 'group', 'aria-label': 'Hoppa till del' }, D.delar.map((d) => h('button', { class: 'chip', type: 'button', onclick: () => document.getElementById('del-' + d.id)?.scrollIntoView({ block: 'start', behavior: quiet() ? 'auto' : 'smooth' }) }, 'Del ' + d.ordning)), k.passnot && qm(k.passnot)));
+    out.push(h('div', { class: 'chips big', role: 'group', 'aria-label': 'Hoppa till del' }, D.delar.map((d) => h('button', { class: 'chip', type: 'button', onclick: () => document.getElementById('del-' + d.id)?.scrollIntoView({ block: 'start', behavior: quiet() ? 'auto' : 'smooth' }) }, 'Del ' + d.ordning))));
     // Passen och det som sades mellan dem, i tidsordning.
     const items = [...D.pass.map((p) => ({ d: p.datum, o: 0, p })), ...D.mellan.map((m) => ({ d: m.datum, o: 1, m }))].sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : a.o - b.o));
     let del = null, pending = [];
