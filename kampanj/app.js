@@ -263,5 +263,11 @@
   addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; if (note) { note = null; draw(); } else if (light) { light = null; draw(); } else if (sheet) closeSheet(); });
 
   const first = location.hash.slice(1); if (TABS.some(([id]) => id === first)) tab = first;
-  api({ action: 'kampanj' }).then((j) => { D = j; prep(); document.title = D.kampanj.namn + ' · DBG'; draw(); }, (e) => app.replaceChildren(h('p', { class: 'wait' }, e.message)));
+  // En länk som slutar på #pass-12 eller #namn-30 öppnar sidan på det stället, till exempel från ett frågekort i Discord.
+  const deep = /^(pass|namn)-(\d+)$/.exec(first);
+  api({ action: 'kampanj' }).then((j) => {
+    D = j; prep(); document.title = D.kampanj.namn + ' · DBG';
+    const id = deep && Number(deep[2]), n = deep && deep[1] === 'namn' && D.namnAv.get(id);
+    if (deep && deep[1] === 'pass' && D.passAv.has(id)) go('pass', 'pass', id); else if (n) go(TAB_OF[n.typ] || 'platser', 'namn', id); else draw();
+  }, (e) => app.replaceChildren(h('p', { class: 'wait' }, e.message)));
 })();
