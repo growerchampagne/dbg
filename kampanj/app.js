@@ -76,12 +76,16 @@
   // En fråga kan ligga som ett meddelande på kampanjens plats, eller vara ett eget inlägg i kampanjens forum (då har den en egen trad).
   const discord = (q) => `https://discord.com/channels/${GUILD}/${q.trad || D.fragor.trad}/${q.mid}`;
   const nkey = (n, mal) => (mal || '') + '|' + n;
-  const qm = (n, mal) => h('button', { class: 'qm', type: 'button', 'aria-label': 'Osäkert. ' + parseNote(n).text, 'aria-expanded': note && note.k === nkey(n, mal) ? 'true' : 'false', onclick: (e) => { e.stopPropagation(); note = note && note.k === nkey(n, mal) ? null : { k: nkey(n, mal), n, mal }; draw(); } }, '?');
+  // Två sorter (Rasmus, 2026-12-24): ett litet frågetecken är en detalj som går att korrigera eller bekräfta på sidan.
+  // Finns det en fråga om saken i forumet visas forumets pratbubblor i stället, eftersom trycket då leder till ett samtal.
+  const BUBBLOR = '<path d="M4 5h11v8H9l-3 3v-3H4z"/><path d="M17 9h3v8h-2v3l-3-3h-5"/>';
+  const iForum = (n) => { const o = parseNote(n), q = o.id && D.fragaAv.get(o.id); return !!(q && q.mid); };
+  const qm = (n, mal) => h('button', { class: 'qm' + (iForum(n) ? ' prat' : ''), type: 'button', 'aria-label': (iForum(n) ? 'Fråga i forumet. ' : 'Osäkert. ') + parseNote(n).text, 'aria-expanded': note && note.k === nkey(n, mal) ? 'true' : 'false', onclick: (e) => { e.stopPropagation(); note = note && note.k === nkey(n, mal) ? null : { k: nkey(n, mal), n, mal }; draw(); } }, iForum(n) ? svg(BUBBLOR, 13, 2.2) : '?');
   // Raden som kommer upp. Man kan alltid lägga till något där. Ett litet frågetecken utan fråga i Discord kan också tas bort som oviktigt.
   function noteView() {
     const o = parseNote(note.n), q = o.id && D.fragaAv.get(o.id), mal = note.mal;
-    return h('div', { class: 'note', role: 'status', onclick: (e) => { if (!e.target.closest('a, button')) { note = null; draw(); } } }, h('b', {}, '? '), o.text,
-      q && q.mid && D.fragor.trad && h('a', { href: discord(q), target: '_blank', rel: 'noopener noreferrer' }, 'Frågan finns i Discord ›'),
+    return h('div', { class: 'note', role: 'status', onclick: (e) => { if (!e.target.closest('a, button')) { note = null; draw(); } } }, h('b', {}, q && q.mid ? [svg(BUBBLOR, 15, 2.2), ' '] : '? '), o.text,
+      q && q.mid && D.fragor.trad && h('a', { href: discord(q), target: '_blank', rel: 'noopener noreferrer' }, 'Frågan finns i forumet ›'),
       mal && h('div', { class: 'val' },
         h('button', { type: 'button', onclick: () => { note = null; openSheetFor(mal); } }, 'Korrigera'),
         !q && h('button', { type: 'button', disabled: busy, onclick: () => dismiss(mal, o.text) }, 'Ser ok ut')));
@@ -264,7 +268,7 @@
   function closeIntro() { intro = false; try { localStorage.setItem('dbg-intro', '1'); } catch { /* ok */ } draw(); }
   function introView() {
     // Forumets namn med Discords symbol för en forumkanal (pratbubblor), som länk dit när kampanjen har ett forum.
-    const bubblor = svg('<path d="M4 5h11v8H9l-3 3v-3H4z"/><path d="M17 9h3v8h-2v3l-3-3h-5"/>', 15, 2), namn = h('b', { class: 'kanal' }, bubblor, kampanj);
+    const bubblor = svg(BUBBLOR, 15, 2), namn = h('b', { class: 'kanal' }, bubblor, kampanj);
     const forum = D.fragor && D.fragor.trad ? h('a', { href: `https://discord.com/channels/${GUILD}/${D.fragor.trad}`, target: '_blank', rel: 'noopener noreferrer', class: 'kanal' }, namn) : namn;
     const rad = (ikon, rubrik, text) => h('div', { class: 'rad' }, h('span', { class: 'ik' }, svg(ikon, 20, 2)), h('div', {}, h('b', {}, rubrik), h('p', {}, text)));
     return [h('div', { class: 'scrim', onclick: closeIntro }),
@@ -272,7 +276,7 @@
         h('div', { class: 'meta' }, 'Arkivet'), h('h2', { id: 'intro-h' }, D.kampanj.namn),
         h('p', {}, 'Här är kampanjen som vi minns den: pass för pass, med rollpersoner, platser och personer.'),
         rad(I.plus, 'Lägg till', ['Tryck på plus när du vill lägga till något: en kommentar, en bild eller en länk. Det sparas med ditt namn och blir ett inlägg under ', forum, ' i Discord.']),
-        rad(I.q, 'Frågetecken', ['Små frågetecken i texten visar detaljer Skrivaren är osäker kring. Tryck på det för att ', h('i', {}, 'Korrigera'), ' eller bekräfta att det ', h('i', {}, 'Ser ok ut'), '.']),
+        rad(I.q, 'Frågetecken', ['Små frågetecken i texten visar detaljer Skrivaren är osäker kring. Tryck på det för att ', h('i', {}, 'Korrigera'), ' eller bekräfta att det ', h('i', {}, 'Ser ok ut'), '. Pratbubblor ', svg(BUBBLOR, 14, 2.2), ' betyder att det finns en fråga om saken i forumet.']),
         rad(I.x, 'Ta bort', 'Det du har lagt till syns på stället och i loggen. Tryck Ta bort där, så försvinner det helt, också ur Discord.'),
         h('button', { class: 'go', type: 'button', onclick: closeIntro }, 'Börja läsa'))];
   }
