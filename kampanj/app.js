@@ -236,11 +236,13 @@
     busy = false; draw();
   }
   function sheetView() {
-    const s = sheet, opt = (mal, label) => h('label', { class: 'opt' }, h('input', { type: 'radio', name: 'hem', checked: s.mal === mal, onchange: () => { s.mal = mal; } }), label);
+    const s = sheet, alla = [...s.opts, { mal: 'kampanj:', label: 'Inget särskilt' }], nu = alla.find((o) => o.mal === s.mal), opt = (mal, label) => h('label', { class: 'opt' }, h('input', { type: 'radio', name: 'hem', checked: s.mal === mal, onchange: () => { s.mal = mal; } }), label);
     return [h('div', { class: 'scrim', onclick: closeSheet }),
       h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Lägg till' },
         h('div', { class: 'bar0' }, h('div', { class: 'meta' }, 'Lägg till'), h('button', { class: 'ic', type: 'button', 'aria-label': 'Stäng', onclick: closeSheet }, svg(I.x))),
-        h('fieldset', {}, h('legend', { class: 'sub', style: 'margin:0 0 2px' }, 'Hör till'), s.opts.map((o) => opt(o.mal, o.label)), opt('kampanj:', 'Inget särskilt')),
+        // Det förvalda stället visas på en rad, så att skrivfältet får plats ovanför tangentbordet. Hela listan kommer fram med Ändra.
+        s.byt || !nu ? h('fieldset', {}, h('legend', { class: 'sub', style: 'margin:0 0 2px' }, 'Hör till'), alla.map((o) => opt(o.mal, o.label)))
+          : h('div', { class: 'hem1' }, h('span', { class: 'sub' }, 'Hör till'), h('b', {}, nu.label), h('button', { type: 'button', onclick: () => { s.byt = true; draw(); } }, 'Ändra')),
         h('div', { class: 'box' },
           h('textarea', { id: 'nytt', rows: 3, maxlength: 4000, 'aria-label': 'Lägg till en kommentar, en bild eller en länk', placeholder: 'Lägg till en kommentar, en bild eller en länk', oninput: (e) => { s.text = e.target.value; } }),
           s.shot && h('div', { class: 'prev' }, h('img', { src: s.shot, alt: 'Vald bild' }), h('button', { type: 'button', 'aria-label': 'Ta bort bilden', onclick: () => { s.shot = null; draw(); } }, '×')),
@@ -249,7 +251,8 @@
             h('input', { type: 'file', id: 'fil', accept: 'image/*', onchange: (e) => pickFile(e.target.files[0]) }), h('label', { class: 'ic', for: 'fil', 'aria-label': 'Välj en bild' }, svg(I.img)),
             h('button', { class: 'ic', type: 'button', 'aria-label': 'Lägg in en länk', onclick: () => { const t = document.getElementById('nytt'); const add = (s.text && !/\s$/.test(s.text) ? ' ' : '') + 'https://'; s.text += add; t.value = s.text; t.focus(); t.setSelectionRange(s.text.length, s.text.length); } }, svg(I.lnk)),
             h('button', { class: 'ic send', type: 'button', 'aria-label': 'Lägg till', disabled: busy, onclick: send }, h('span', {}, svg(I.up, 20, 2))))),
-        h('p', { class: 'note', role: 'status' }, s.note || (busy ? 'Sparar …' : '')),
+        // Egen klass: 'note' är rutan vid frågetecknen, och den låg förut som en mörk tom ruta över skrivfältet.
+        (s.note || busy) && h('p', { class: 'fel', role: 'status' }, s.note || 'Sparar …'),
         h('p', { class: 'sub', style: 'margin-top:0' }, 'Det sparas som du skrev det, med ditt namn. Texten i arkivet ändras inte.'))];
   }
 
