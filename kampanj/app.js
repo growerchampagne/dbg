@@ -256,6 +256,22 @@
         h('p', { class: 'sub', style: 'margin-top:0' }, 'Det sparas som du skrev det, med ditt namn. Texten i arkivet ändras inte.'))];
   }
 
+  // ---- första gången ----
+  // En kort ruta som visar plusknappen och hur man tar bort det man lagt till (Rasmus, 2026-12-24). Visas en gång per webbläsare
+  // och går att ta fram igen från sidfoten.
+  let intro = false; try { intro = !localStorage.getItem('dbg-intro'); } catch { /* utan lagring visas den inte */ }
+  function closeIntro() { intro = false; try { localStorage.setItem('dbg-intro', '1'); } catch { /* ok */ } draw(); }
+  function introView() {
+    const rad = (ikon, rubrik, text) => h('div', { class: 'rad' }, h('span', { class: 'ik' }, svg(ikon, 20, 2)), h('div', {}, h('b', {}, rubrik), h('p', {}, text)));
+    return [h('div', { class: 'scrim', onclick: closeIntro }),
+      h('div', { class: 'intro', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'intro-h' },
+        h('div', { class: 'meta' }, 'Arkivet'), h('h2', { id: 'intro-h' }, D.kampanj.namn),
+        h('p', {}, 'Här är kampanjen som vi minns den: pass för pass, med rollpersoner, platser och personer.'),
+        rad(I.plus, 'Lägg till', 'Tryck på plus när du vill lägga till något: en kommentar, en bild eller en länk. Det sparas med ditt namn och blir ett inlägg i Discord.'),
+        rad(I.x, 'Ta bort', 'Det du har lagt till syns på stället och i loggen. Tryck Ta bort där, så försvinner det helt, också ur Discord.'),
+        h('button', { class: 'go', type: 'button', onclick: closeIntro }, 'Börja läsa'))];
+  }
+
   // ---- rita ----
   function draw() {
     if (!D) return;
@@ -265,18 +281,19 @@
     app.replaceChildren(...[
       h('header', { class: 'top w' }, h('small', {}, 'DBG et al. · arkivet'), h('h1', {}, k.namn), h('p', {}, [k.system, 'SL ' + k.sl, k.period, D.passNr.size + ' pass'].filter(Boolean).join(' · '))),
       h('nav', { class: 'tabs' }, h('div', { class: 'w', role: 'tablist', 'aria-label': 'Ingångar' }, TABS.map(([id, name]) => h('button', { class: 'tab' + (id === 'logg' ? ' ic' : ''), type: 'button', role: 'tab', 'aria-selected': String(tab === id), 'aria-label': id === 'logg' ? 'Logg' + (dot ? ', nytt sedan sist' : '') : null, onclick: () => go(id) }, id === 'logg' ? [svg(I.log), dot && h('span', { class: 'dot' })] : name)))),
-      h('main', { class: 'w' }, body, h('p', { class: 'foot' }, `Inloggad som ${D.jag?.namn || ''}. `, !DC && h('a', { href: '/auth/logout' }, 'Logga ut'))),
-      !sheet && h('button', { class: 'fab', type: 'button', 'aria-label': 'Lägg till något', onclick: openSheet }, svg(I.plus, 26, 2)),
+      h('main', { class: 'w' }, body, h('p', { class: 'foot' }, `Inloggad som ${D.jag?.namn || ''}. `, !DC && h('a', { href: '/auth/logout' }, 'Logga ut'), ' · ', h('button', { type: 'button', onclick: () => { intro = true; draw(); } }, 'Så fungerar arkivet'))),
+      !sheet && !intro && h('button', { class: 'fab', type: 'button', 'aria-label': 'Lägg till något', onclick: openSheet }, svg(I.plus, 26, 2)),
       toast && h('div', { class: 'toast', role: 'status' }, toast),
       note && noteView(),
       sheet && sheetView(),
+      intro && !sheet && introView(),
       light && h('button', { class: 'lb', type: 'button', 'aria-label': 'Stäng bilden', onclick: () => { light = null; draw(); } }, h('img', { src: light.url, alt: light.text || '' }), light.text && h('span', {}, light.text))].flat(Infinity).filter((x) => x != null && x !== false && x !== ''));
     if (sheet) { const t = document.getElementById('nytt'); t.value = sheet.text; if (sel) { t.focus({ preventScroll: true }); t.setSelectionRange(...sel); } }
     scrollTo(0, y);
   }
   // Ett tryck var som helst utanför noten stänger den. pointerdown, eftersom click inte når hit från vanlig text på iPhone.
   addEventListener('pointerdown', (e) => { if (note && !(e.target.closest && e.target.closest('.qm, .note'))) { note = null; draw(); } }, true);
-  addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; if (note) { note = null; draw(); } else if (light) { light = null; draw(); } else if (sheet) closeSheet(); });
+  addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; if (intro) closeIntro(); else if (note) { note = null; draw(); } else if (light) { light = null; draw(); } else if (sheet) closeSheet(); });
 
   const first = location.hash.slice(1); if (TABS.some(([id]) => id === first)) tab = first;
   // Ett mål är en flik (logg), ett pass (pass-12) eller ett namn (namn-30): från länken, eller från knappen i Discord.
