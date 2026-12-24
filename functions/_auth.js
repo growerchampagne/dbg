@@ -35,10 +35,11 @@ async function signKey(env) {
   return crypto.subtle.importKey('pkcs8', pkcs8, { name: 'Ed25519' }, true, ['sign']);
 }
 export const publicKey = async (env) => (await crypto.subtle.exportKey('jwk', await signKey(env))).x;
-export async function callArkiv(env, body) {
+export async function callFn(env, fn, body) {
   const ts = String(Date.now());
   const sig = b64(await crypto.subtle.sign('Ed25519', await signKey(env), enc.encode(ts + '.' + body)));
-  return fetch('https://ylnqruxgubwnnqxzkdpy.supabase.co/functions/v1/dbg-arkiv', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-arkiv-ts': ts, 'x-arkiv-sig': sig }, body });
+  return fetch('https://ylnqruxgubwnnqxzkdpy.supabase.co/functions/v1/' + fn, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-arkiv-ts': ts, 'x-arkiv-sig': sig }, body });
 }
+export const callArkiv = (env, body) => callFn(env, 'dbg-arkiv', body);
 // Bara vanliga sökvägar på den här sidan, aldrig en annan webbplats.
 export const safeNext = (s) => (/^\/[a-z0-9-]+(\/[a-z0-9-]+)*$/.test(s || '') ? s : '/inloggad');
