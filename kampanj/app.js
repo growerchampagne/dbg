@@ -1,6 +1,8 @@
 // Kampanjsidan: läsa en hel kampanj och lägga till med plusknappen. Allt innehåll hämtas via /api/kampanj efter inloggning.
 (() => {
   // Sidan körs på två ställen: på dbget.al efter vanlig inloggning, och inne i Discord (som Activity), där Discord intygar vem man är.
+  // Inne i Discord laddas den av julkalenderns startsida (index.html), i samma dokument, när knappen gäller en kampanj.
+  const BASE = ((document.currentScript && document.currentScript.src) || '').replace(/[^/]*$/, '');
   const DC = /\.discordsays\.com$/.test(location.hostname), APP = '1584311845135720662';
   const kampanj = document.body.dataset.kampanj || (/^[a-z0-9-]{1,40}$/.exec(new URLSearchParams(location.search).get('k') || '') || [])[0], app = document.getElementById('app');
   if (!DC && !document.body.dataset.kampanj) { location.replace('/' + (kampanj || 'runelords') + location.hash); return; }
@@ -282,9 +284,9 @@
   const within = (p, s, msg) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error(msg)), s * 1000))]);
   async function enter() {
     stage('Öppnar arkivet … (1 av 4: laddar)');
-    await new Promise((ok, no) => { const s = document.createElement('script'); s.src = '../discord-sdk.js'; s.onload = ok; s.onerror = () => no(new Error('Discords del av sidan gick inte att ladda.')); document.head.appendChild(s); });
+    await new Promise((ok, no) => { const s = document.createElement('script'); s.src = BASE + '../discord-sdk.js'; s.onload = ok; s.onerror = () => no(new Error('Discords del av sidan gick inte att ladda.')); document.head.appendChild(s); });
     stage('Öppnar arkivet … (2 av 4: väntar på Discord)');
-    sdk = new window.DiscordSDK(APP); await within(sdk.ready(), 20, 'Discord svarade inte (steg 2). Stäng och öppna igen.');
+    sdk = window.dbgSdk || new window.DiscordSDK(APP); await within(sdk.ready(), 20, 'Discord svarade inte (steg 2). Stäng och öppna igen.');
     stage('Öppnar arkivet … (3 av 4: Discord intygar vem du är. Godkänn om en ruta kommer upp)');
     let code;
     try { ({ code } = await within(sdk.commands.authorize({ client_id: APP, response_type: 'code', state: '', prompt: 'none', scope: ['identify', 'guilds.members.read'] }), 90, 'tid')); } catch (e) { throw new Error(e && e.message === 'tid' ? 'Discord svarade inte på frågan om vem du är (steg 3). Stäng och öppna igen.' : 'Discord godkände inte (steg 3): ' + ((e && (e.message || e.code)) || 'okänt fel') + '. Stäng och öppna igen.'); }
@@ -304,9 +306,7 @@
       if (!j.id || j.id === lastReq) return null; lastReq = j.id;
       const m = /^([a-z0-9]+)-(.+)$/.exec(j.target || ''); if (!m) return null;
       if (m[1] === kampanj) return m[2];
-      // En knapp för något annat (en lucka i julkalendern, en annan kampanj): gå dit i samma fönster.
-      const q = new URLSearchParams(location.search); q.delete('k');
-      location.replace(m[1] === 'lucka' ? '../?' + q : '?' + q + '&k=' + m[1] + '#' + m[2]);
+      // En knapp för något annat (en lucka i julkalendern, en annan kampanj) lämnas: fönstret kan inte byta sida utan att tappa kontakten med Discord.
     } catch { /* nästa försök */ }
     return null;
   }
