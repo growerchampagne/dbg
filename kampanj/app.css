@@ -121,15 +121,3 @@ details.om{margin-top:10px;font-size:14.5px;color:var(--soft)}details.om summary
 .qm.prat{top:-.35em;padding:0 2px 0 2px}.qm.prat svg{display:block}.meta .qm.prat{top:0;vertical-align:-2px}.intro .rad p svg{vertical-align:-2px;color:var(--gold)}
 .note b svg{vertical-align:-2px}
 .note a.tillforum svg{vertical-align:-2px;margin-right:4px}.note a.tillforum span{text-decoration:underline}
-
-/* Markera och kommentera: det markerade som citat, plusknappen i guld medan något är markerat, och en svag färg på det som är kommenterat */
-.nm{-webkit-user-select:text;user-select:text}
-.fab{transition:background .15s}.fab.cit{background:var(--gold)}
-.cit,.adds p.cit,.logg .vad p.cit{margin:0 0 4px;padding-left:10px;border-left:2px solid var(--gold);font:italic 500 15.5px/1.35 Alegreya,Georgia,serif;color:var(--soft);white-space:normal}
-.logg .vad p.cit{margin-top:4px}
-.cit1{display:flex;align-items:flex-start;gap:4px;margin-top:10px}
-.cit1 .cit{flex:1;min-width:0;margin:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden}
-.cit1 button{flex:none;appearance:none;-webkit-appearance:none;width:44px;height:44px;margin:-10px -8px 0 0;border:0;background:none;font-size:22px;line-height:1;color:var(--soft);cursor:pointer}
-::highlight(dbg-cit){background-color:rgba(231,197,106,.4)}
-.intro{max-height:92vh;padding-bottom:0}.intro .rad{margin-top:13px}
-.intro .go{position:sticky;bottom:0;margin-top:16px;box-shadow:0 -14px 0 0 var(--card),0 18px 0 0 var(--card);margin-bottom:18px}

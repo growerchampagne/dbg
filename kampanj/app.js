@@ -27,7 +27,6 @@
     lnk: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
     up: '<path d="M12 19V6M6.5 11.5L12 6l5.5 5.5"/>', plus: '<path d="M12 5v14M5 12h14"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>',
     q: '<path d="M9 9.2a3 3 0 1 1 4.6 2.5c-1 .7-1.6 1.2-1.6 2.6"/><circle cx="12" cy="17.6" r=".7"/>',
-    cit: '<path d="M5 6.5h14M5 11.5h14"/><path d="M5 16.5h7"/><path d="M15.5 16.5h3.5" stroke-width="3.4"/>',
     log: '<path d="M8 7h11M8 12h11M8 17h11"/><circle cx="4.5" cy="7" r=".6"/><circle cx="4.5" cy="12" r=".6"/><circle cx="4.5" cy="17" r=".6"/>',
   };
   const MSG = { utloggad: 'Du har loggats ut. Ladda om sidan och logga in igen.', discord: 'Discord godkände inte inloggningen. Stäng och öppna igen.', medlem: 'Arkivet är bara för dem som är med på DBG-servern.', stangt: 'Arkivet är under uppbyggnad och inte öppet för alla än.', saknas: 'Det gick inte att hitta. Ladda om sidan och försök igen.', bild: 'Bilden gick inte att spara. Prova en annan.', tomt: 'Skriv något eller välj en bild först.', manga: 'Det blev många tillägg i dag. Försök igen i morgon.' };
@@ -120,7 +119,6 @@
   // ---- tillagt ----
   const hemText = (t) => t.hem.typ === 'pass' ? (() => { const p = D.passAv.get(t.hem.id); return p ? (p.nr ? `Pass ${p.nr} · ` : '') + p.titel : 'Ett pass'; })() : t.hem.typ === 'namn' ? (D.namnAv.get(t.hem.id)?.namn || 'Ett namn') : 'Inget särskilt';
   const addItem = (t, where) => h('li', {},
-    t.citat && h('p', { class: 'cit' }, '”' + t.citat + '”'),
     t.text && (t.text.startsWith(OVIKT) ? h('p', {}, 'Sa att det här ser ok ut: ', h('i', {}, t.text.slice(OVIKT.length))) : h('p', {}, linkify(t.text))),
     t.url && h('img', { src: t.url, alt: t.text ? '' : 'Bild från ' + t.vem, loading: 'lazy' }),
     h('div', { class: 'by' }, t.vem, ' · ', day(t.nar, { day: 'numeric', month: 'long' }), t.status === 'invavt' && ' · infört i texten',
@@ -215,8 +213,8 @@
     }
     const t = e.t, ok = (t.text || '').startsWith(OVIKT);
     return h('li', {}, h('span', { class: 'li' }, svg(ok ? '<path d="M5 12l5 5 9-10"/>' : I.plus, 16, 2)),
-      h('div', { class: 'vad' }, h('b', {}, t.vem), ok ? [' sa att det här ser ok ut: ', h('i', {}, t.text.slice(OVIKT.length))] : t.citat ? ' kommenterade' : ' lade till' + (t.url && !t.text ? ' en bild' : ''), t.status === 'invavt' && ' · infört i texten',
-        t.citat && h('p', { class: 'cit' }, '”' + t.citat + '”'), !ok && t.text && h('p', {}, linkify(t.text)), t.url && h('img', { src: t.url, alt: t.text ? '' : 'Bild från ' + t.vem, loading: 'lazy' }),
+      h('div', { class: 'vad' }, h('b', {}, t.vem), ok ? [' sa att det här ser ok ut: ', h('i', {}, t.text.slice(OVIKT.length))] : ' lade till' + (t.url && !t.text ? ' en bild' : ''), t.status === 'invavt' && ' · infört i texten',
+        !ok && t.text && h('p', {}, linkify(t.text)), t.url && h('img', { src: t.url, alt: t.text ? '' : 'Bild från ' + t.vem, loading: 'lazy' }),
         t.hem.typ === 'kampanj' ? h('span', { class: 'hem' }, 'Inget särskilt') : h('button', { class: 'hem', type: 'button', onclick: () => tillHem(t) }, hemText(t) + ' ›'),
         t.mitt && t.status === 'nytt' && h('button', { class: 'gor', type: 'button', disabled: busy, onclick: () => remove(t.id) }, ok ? 'Ångra' : 'Ta bort')),
       h('time', { datetime: e.nar }, klocka(e.nar)));
@@ -241,65 +239,8 @@
     } catch { return true; }
   }
 
-  // ---- markering ----
-  // Markerar man text och trycker på plus hör det man skriver till just den frasen (Rasmus, 2026-12-25).
-  // Det sparas med frasen som citat och blir inget inlägg i forumet; Skrivaren går igenom det vid bearbetningen.
-  const UTAN = '.qm, .more, .adds, .chips, .pics'; // räknas inte som arkivets text
-  // Texten under ett element, bit för bit med sin textnod, och ett mellanslag mellan stycken. Med range: bara det markerade.
-  function bitar(root, range) {
-    if (root.nodeType === 3) root = root.parentNode;
-    const out = [], w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let block = null;
-    for (let n; (n = w.nextNode());) {
-      const pe = n.parentElement; if (!pe || pe.closest(UTAN) || (range && !range.intersectsNode(n))) continue;
-      const a = range && n === range.startContainer ? range.startOffset : 0, b = range && n === range.endContainer ? range.endOffset : n.data.length;
-      if (b <= a) continue;
-      const bl = pe.closest('p, h1, h2, h3, li, b, div, article');
-      if (out.length && bl !== block) out.push({ s: ' ' });
-      block = bl; out.push({ n, a, s: n.data.slice(a, b) });
-    }
-    return out;
-  }
-  function lasMarkering() {
-    const s = getSelection(), main = document.querySelector('main');
-    if (!D || !main || !s || s.isCollapsed || !s.rangeCount || tab === 'logg' || sheet || intro) return null;
-    const r = s.getRangeAt(0); if (!main.contains(r.commonAncestorContainer)) return null;
-    const text = bitar(r.commonAncestorContainer, r).map((x) => x.s).join('').replace(/\s+/g, ' ').trim().slice(0, 600).trim();
-    if (text.length < 2) return null;
-    const el = (n) => (n.nodeType === 1 ? n : n.parentElement), hem = el(r.startContainer).closest('[data-mal]') || el(r.endContainer).closest('[data-mal]');
-    return { text, mal: hem ? hem.dataset.mal : null, label: hem ? hem.dataset.label : null };
-  }
-  // iPhone släpper ofta markeringen i samma ögonblick som man trycker på en knapp. Därför minns sidan den senaste en kort stund.
-  let mark = null, markSlapp = 0, markTagen = null;
-  const markNu = () => (mark && (!markSlapp || Date.now() - markSlapp < 1200) ? mark : null);
-  document.addEventListener('selectionchange', () => {
-    const m = lasMarkering(), fab = document.querySelector('.fab');
-    if (m) { mark = m; markSlapp = 0; } else if (mark && !markSlapp) markSlapp = Date.now();
-    if (fab) { fab.classList.toggle('cit', !!m); fab.setAttribute('aria-label', m ? 'Kommentera det markerade' : 'Lägg till något'); }
-  });
-  // Det som redan är kommenterat får en svag färg i texten, där webbläsaren kan det. Texten själv ändras inte.
-  function lysUpp() {
-    if (!window.CSS || !CSS.highlights || typeof Highlight === 'undefined') return;
-    const rs = [];
-    for (const t of D.tillagt) {
-      if (!t.citat || t.hem.typ === 'kampanj') continue;
-      const e = document.getElementById('m-' + t.hem.typ + '-' + t.hem.id); if (!e) continue;
-      const bs = bitar(e), m = new RegExp(t.citat.split(' ').map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\s+')).exec(bs.map((x) => x.s).join(''));
-      if (!m) continue;
-      const r = document.createRange(), slut = m.index + m[0].length; let pos = 0, satt = 0;
-      for (const b of bs) {
-        if (b.n && !satt && m.index < pos + b.s.length) { r.setStart(b.n, b.a + m.index - pos); satt = 1; }
-        if (b.n && satt && slut <= pos + b.s.length) { r.setEnd(b.n, b.a + slut - pos); satt = 2; break; }
-        pos += b.s.length;
-      }
-      if (satt === 2) rs.push(r);
-    }
-    rs.length ? CSS.highlights.set('dbg-cit', new Highlight(...rs)) : CSS.highlights.delete('dbg-cit');
-  }
-
   // ---- plusknappen ----
   function openSheet() {
-    const m = markTagen || markNu(); markTagen = null; mark = null;
-    if (m) { sheet = { opts: m.mal ? [{ mal: m.mal, label: m.label }] : [], mal: m.mal || 'kampanj:', citat: m.text, text: '', shot: null, note: '' }; draw(); document.getElementById('nytt')?.focus(); return; }
     // Det som syns på skärmen just nu, närmast mitten först.
     const mid = innerHeight / 2, c = [];
     if (tab !== 'logg') for (const e of document.querySelectorAll('[data-mal]')) {
@@ -330,7 +271,7 @@
     const [typ, id] = sheet.mal.split(':');
     busy = true; sheet.note = ''; draw();
     try {
-      D = await api({ action: 'lagg_till', mal: { typ, id: id ? Number(id) : null }, text: sheet.text, citat: sheet.citat || undefined, bild: sheet.shot && sheet.shot.split(',')[1] }); prep();
+      D = await api({ action: 'lagg_till', mal: { typ, id: id ? Number(id) : null }, text: sheet.text, bild: sheet.shot && sheet.shot.split(',')[1] }); prep();
       if (typ !== 'kampanj') open.add(key(typ, Number(id)));
       sheet = null; say(typ === 'kampanj' ? 'Tillagt. Det ligger i loggen.' : 'Tillagt.');
     } catch (e) { sheet.note = e.message; }
@@ -340,14 +281,12 @@
     const s = sheet, alla = [...s.opts, { mal: 'kampanj:', label: 'Inget särskilt' }], nu = alla.find((o) => o.mal === s.mal), opt = (mal, label) => h('label', { class: 'opt' }, h('input', { type: 'radio', name: 'hem', checked: s.mal === mal, onchange: () => { s.mal = mal; } }), label);
     return [h('div', { class: 'scrim', onclick: closeSheet }),
       h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Lägg till' },
-        h('div', { class: 'bar0' }, h('div', { class: 'meta' }, s.citat ? 'Kommentera' : 'Lägg till'), h('button', { class: 'ic', type: 'button', 'aria-label': 'Stäng', onclick: closeSheet }, svg(I.x))),
+        h('div', { class: 'bar0' }, h('div', { class: 'meta' }, 'Lägg till'), h('button', { class: 'ic', type: 'button', 'aria-label': 'Stäng', onclick: closeSheet }, svg(I.x))),
         // Det förvalda stället visas på en rad, så att skrivfältet får plats ovanför tangentbordet. Hela listan kommer fram med Ändra.
         s.byt || !nu ? h('fieldset', {}, h('legend', { class: 'sub', style: 'margin:0 0 2px' }, 'Hör till'), alla.map((o) => opt(o.mal, o.label)))
           : h('div', { class: 'hem1' }, h('span', { class: 'sub' }, 'Hör till'), h('b', {}, nu.label), h('button', { type: 'button', onclick: () => { s.byt = true; draw(); } }, 'Ändra')),
-        // Det markerade står som citat ovanför fältet. Krysset släpper det, och då blir det ett vanligt tillägg.
-        s.citat && h('div', { class: 'cit1' }, h('p', { class: 'cit' }, '”' + s.citat + '”'), h('button', { type: 'button', 'aria-label': 'Släpp markeringen', onclick: () => { s.citat = null; draw(); document.getElementById('nytt')?.focus(); } }, '×')),
         h('div', { class: 'box' },
-          h('textarea', { id: 'nytt', rows: 3, maxlength: 4000, 'aria-label': s.citat ? 'Skriv något om det markerade' : 'Lägg till en kommentar, en bild eller en länk', placeholder: s.citat ? 'Skriv något om det markerade' : 'Lägg till en kommentar, en bild eller en länk', oninput: (e) => { s.text = e.target.value; } }),
+          h('textarea', { id: 'nytt', rows: 3, maxlength: 4000, 'aria-label': 'Lägg till en kommentar, en bild eller en länk', placeholder: 'Lägg till en kommentar, en bild eller en länk', oninput: (e) => { s.text = e.target.value; } }),
           s.shot && h('div', { class: 'prev' }, h('img', { src: s.shot, alt: 'Vald bild' }), h('button', { type: 'button', 'aria-label': 'Ta bort bilden', onclick: () => { s.shot = null; draw(); } }, '×')),
           h('div', { class: 'bar' },
             h('input', { type: 'file', id: 'kamera', accept: 'image/*', capture: 'environment', onchange: (e) => pickFile(e.target.files[0]) }), h('label', { class: 'ic', for: 'kamera', 'aria-label': 'Ta en bild' }, svg(I.cam)),
@@ -356,7 +295,7 @@
             h('button', { class: 'ic send', type: 'button', 'aria-label': 'Lägg till', disabled: busy, onclick: send }, h('span', {}, svg(I.up, 20, 2))))),
         // Egen klass: 'note' är rutan vid frågetecknen, och den låg förut som en mörk tom ruta över skrivfältet.
         (s.note || busy) && h('p', { class: 'fel', role: 'status' }, s.note || 'Sparar …'),
-        h('p', { class: 'sub', style: 'margin-top:0' }, s.citat ? 'Det sparas som du skrev det, med ditt namn, vid det markerade. Skrivaren går igenom det efter hand.' : 'Det sparas som du skrev det, med ditt namn. Texten i arkivet ändras inte.'))];
+        h('p', { class: 'sub', style: 'margin-top:0' }, 'Det sparas som du skrev det, med ditt namn. Texten i arkivet ändras inte.'))];
   }
 
   // ---- första gången ----
@@ -374,7 +313,6 @@
         h('div', { class: 'meta' }, 'Arkivet'), h('h2', { id: 'intro-h' }, D.kampanj.namn),
         h('p', {}, 'Här är kampanjen som vi minns den: pass för pass, med platser, NPCs och rollpersoner.'),
         rad(I.plus, 'Lägg till', ['Tryck på plus när du vill lägga till något: en kommentar, en bild eller en länk. Det sparas med ditt namn och blir ett inlägg under ', forum, ' i Discord.']),
-        rad(I.cit, 'Markera', 'Markera en fras i texten och tryck på plus för att kommentera just den. Det blir inget inlägg i Discord.'),
         rad(I.q, 'Frågetecken', ['Små frågetecken i texten visar detaljer Skrivaren är osäker kring. Tryck på det för att ', h('i', {}, 'Korrigera'), ' eller bekräfta att det ', h('i', {}, 'Ser ok ut'), '. Pratbubblor ', svg(BUBBLOR, 14, 2.2), ' betyder att det finns en fråga om saken i forumet.']),
         rad(I.x, 'Ta bort', 'Det du har lagt till syns på stället och i loggen. Tryck Ta bort där, så försvinner det helt, också ur Discord.'),
         h('button', { class: 'go', type: 'button', onclick: closeIntro }, 'Börja läsa'))];
@@ -390,7 +328,7 @@
       h('header', { class: 'top w' }, h('small', {}, 'DBG et al. · arkivet'), h('h1', {}, k.namn), h('p', {}, [k.system, 'SL ' + k.sl, k.period, D.passNr.size + ' pass'].filter(Boolean).join(' · '))),
       h('nav', { class: 'tabs' }, h('div', { class: 'w tabrad', role: 'tablist', 'aria-label': 'Avdelningar' }, TABS.map(([id, name]) => h('button', { class: 'tab' + (id === 'logg' ? ' ic' : ''), type: 'button', role: 'tab', 'aria-selected': String(tab === id), 'aria-label': id === 'logg' ? 'Logg' + (dot ? ', nytt sedan sist' : '') : null, onclick: () => go(id) }, id === 'logg' ? [svg(I.log), dot && h('span', { class: 'dot' })] : name))), delrad()),
       h('main', { class: 'w' }, body, h('p', { class: 'foot' }, `Inloggad som ${D.jag?.namn || ''}. `, !DC && h('a', { href: '/auth/logout' }, 'Logga ut'), ' · ', h('button', { type: 'button', onclick: () => { intro = true; draw(); } }, 'Så fungerar arkivet'))),
-      !sheet && !intro && h('button', { class: 'fab', type: 'button', 'aria-label': 'Lägg till något', onpointerdown: () => { markTagen = markNu(); }, onclick: openSheet }, svg(I.plus, 26, 2)),
+      !sheet && !intro && h('button', { class: 'fab', type: 'button', 'aria-label': 'Lägg till något', onclick: openSheet }, svg(I.plus, 26, 2)),
       toast && h('div', { class: 'toast', role: 'status' }, toast),
       note && noteView(),
       sheet && sheetView(),
@@ -401,7 +339,7 @@
     const nav = document.querySelector('nav.tabs');
     document.documentElement.style.scrollPaddingTop = nav.offsetHeight + 8 + 'px';
     for (const b of nav.querySelectorAll('.parts button')) b.disabled = !document.getElementById(b.dataset.till);
-    spy(); lysUpp();
+    spy();
   }
   // Delarna som länkar direkt under flikraden (Rasmus, 2026-12-25). De följer med när man scrollar, och delen man är i är markerad.
   function delrad() {
