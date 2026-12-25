@@ -17,11 +17,10 @@ nav.tabs.stuck{box-shadow:0 2px 8px rgba(29,42,36,.14)}
 .tab.ic{flex:none;margin-left:auto;width:44px;height:auto;padding:0;display:flex;align-items:center;justify-content:center;overflow:visible}
 .tab .dot{position:absolute;top:9px;right:8px;width:8px;height:8px;border-radius:50%;background:var(--hot)}
 .parts{display:flex;align-items:center;padding-inline:8px;font-size:14.5px;white-space:nowrap;overflow-x:auto;scrollbar-width:none}.parts>*{flex:none}
-.parts em{font-style:normal;color:var(--soft);padding:0 4px 0 8px}
 .parts button{appearance:none;-webkit-appearance:none;border:0;background:none;min-width:36px;min-height:44px;padding:0 5px;display:flex;align-items:center;justify-content:center;cursor:pointer}
-.parts button span{display:flex;align-items:center;justify-content:center;min-width:26px;height:26px;padding:0 5px;border-radius:6px;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
-.parts button.here span{background:var(--ink);color:var(--card);font-weight:700;text-decoration:none}
-.parts button:disabled{cursor:default}.parts button:disabled span{color:var(--dash);text-decoration:none}
+.parts button span{display:flex;align-items:center;justify-content:center;min-width:26px;height:26px;padding:0 5px;border-radius:6px;color:var(--ink)}
+.parts button.here span{background:var(--ink);color:var(--card);font-weight:700}
+.parts button:disabled{cursor:default}.parts button:disabled span{color:var(--dash)}
 .sec{margin:14px 0 0;font:700 26px/1.1 Alegreya,Georgia,serif}
 .sec+.sub{margin-top:3px;font-size:14px}
 .forumk{display:flex;align-items:center;gap:10px;min-height:52px;margin-top:14px;padding:6px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);text-decoration:none}
@@ -120,4 +119,4 @@ details.om{margin-top:10px;font-size:14.5px;color:var(--soft)}details.om summary
 .qm.prat{top:-.35em;padding:0 2px 0 2px}.qm.prat svg{display:block}.meta .qm.prat{top:0;vertical-align:-2px}.intro .rad p svg{vertical-align:-2px;color:var(--gold)}
 .note b svg{vertical-align:-2px}
 .note a.tillforum svg{vertical-align:-2px;margin-right:4px}.note a.tillforum span{text-decoration:underline}
-@media (max-width:359px){.tab{font-size:13.5px;padding:0 5px}.tabrad,.parts{padding-inline:6px}.parts button{min-width:29px;padding:0 1px}.parts em{padding:0 2px 0 5px}}
+@media (max-width:359px){.tab{font-size:13.5px;padding:0 5px}.tabrad,.parts{padding-inline:6px}.parts button{min-width:29px;padding:0 1px}}

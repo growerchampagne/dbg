@@ -50,7 +50,8 @@
   function prep() {
     D.passAv = new Map(D.pass.map((p) => [p.id, p])); D.passNr = new Map(D.pass.filter((p) => p.nr).map((p) => [p.nr, p]));
     D.namnAv = new Map(D.namn.map((n) => [n.id, n])); D.delAv = new Map(D.delar.map((d) => [d.id, d])); D.fragaAv = new Map((D.fragor.lista || []).map((q) => [q.id, q]));
-    D.sistaDel = D.pass.reduce((m, p) => (p.del != null && p.datum > m ? p.datum : m), ''); D.epilog = D.pass.some((p) => p.del == null && p.datum >= D.sistaDel);
+    // Ett pass utan nummer efter det sista numrerade är epilogen, också när det hör till den sista delen (Runelords).
+    D.sistaNr = D.pass.reduce((m, p) => (p.nr && p.datum > m ? p.datum : m), ''); D.epilog = D.pass.some((p) => !p.nr && p.datum > D.sistaNr);
     // Det som ligger före första passet är prologen, det som ligger efter det sista hör till epilogen (Rasmus, 2026-12-25).
     const datum = D.pass.map((p) => p.datum).sort();
     D.forsta = datum[0] || '9999'; D.sista = datum[datum.length - 1] || '9999';
@@ -164,9 +165,9 @@
     if (D.prolog) out.push(rubrik('del-prolog', 'Prolog'));
     for (const it of items) {
       if (it.m) { if (it.d > D.sista) epilog(); out.push(between(it.m)); continue; }
-      // Ett pass utan del mitt i kampanjen ligger kvar i den del det hamnar i. Efter den sista delen är det epilogen.
-      if (it.p.del == null) { if (it.p.datum >= D.sistaDel) epilog(); }
-      else if (it.p.del !== del) {
+      // Ett pass utan del mitt i kampanjen ligger kvar i den del det hamnar i.
+      if (!it.p.nr && it.p.datum > D.sistaNr) epilog();
+      else if (it.p.del != null && it.p.del !== del) {
         del = it.p.del; const d = D.delAv.get(del);
         if (d) out.push(h('h2', { class: 'grp', id: 'del-' + d.id, 'data-del': 'del-' + d.id }, `Del ${d.ordning} · ${d.namn}`), h('p', { class: 'sub', style: 'margin-top:2px' }, [d.text, d.eget, d.fran && `pass ${d.fran}–${d.till}`].filter(Boolean).join(' · ')));
       }
@@ -351,7 +352,7 @@
   function delrad() {
     if (!MED_DELAR.includes(tab)) return null;
     const lank = (till, text, label) => h('button', { type: 'button', 'data-till': till, 'aria-label': label, onclick: () => hopp(till) }, h('span', {}, text));
-    return h('div', { class: 'w parts', role: 'group', 'aria-label': 'Hoppa till del' }, tab === 'pass' && D.prolog && lank('del-prolog', 'Prolog'), h('em', {}, 'Del'), D.delar.map((d) => lank('del-' + d.id, d.ordning, 'Del ' + d.ordning)), tab === 'pass' && D.epilog && lank('del-epilog', 'Epilog'));
+    return h('div', { class: 'w parts', role: 'group', 'aria-label': 'Hoppa till del' }, tab === 'pass' && D.prolog && lank('del-prolog', 'Prolog'), D.delar.map((d) => lank('del-' + d.id, d.ordning, 'Del ' + d.ordning)), tab === 'pass' && D.epilog && lank('del-epilog', 'Epilog'));
   }
   function spy() {
     const nav = document.querySelector('nav.tabs'); if (!nav) return;
