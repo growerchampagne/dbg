@@ -11,7 +11,7 @@
   // Ordningen (Rasmus, 2026-12-25): de tre första är sorterade på delarna och har delraden under flikarna. Fliken personer heter NPCs.
   const TABS = [['pass', 'Pass'], ['platser', 'Platser'], ['personer', 'NPCs'], ['figurer', 'Rollpersoner'], ['logg', 'Logg']];
   const MED_DELAR = ['pass', 'platser', 'personer'];
-  const TAB_OF = { rollfigur: 'figurer', plats: 'platser', foremal: 'platser', bordet: 'platser', person: 'personer' };
+  const TAB_OF = { rollfigur: 'figurer', plats: 'platser', foremal: 'platser', bordet: 'platser', person: 'personer', grupp: 'personer' };
   let D = null, tab = 'pass', filt = 'allt', busy = false, sheet = null, light = null, toast = '', toastT = 0, note = null, linkRe = null, linkTo = null;
   const open = new Set();
 
@@ -192,7 +192,8 @@
   const tabPlatser = () => [sec('Platser', antal('plats') + ' platser, i den ordning ni kom dit'), byDel(D.namn.filter((n) => n.typ === 'plats'), 'Utan känt pass'),
     h('h2', { class: 'grp', 'data-del': '' }, 'Föremål'), D.namn.filter((n) => n.typ === 'foremal').map(nameRow),
     h('h2', { class: 'grp', 'data-del': '' }, 'Vid bordet'), h('p', { class: 'sub', style: 'margin-top:2px' }, 'Det som hörde till kvällarna på riktigt.'), D.namn.filter((n) => n.typ === 'bordet').map(nameRow)];
-  const tabPersoner = () => [sec('NPCs', antal('person') + ' vänner, bybor, gåtor och motståndare, i den ordning de dök upp'), byDel(D.namn.filter((n) => n.typ === 'person'), 'Utan känt pass')];
+  const tabPersoner = () => [sec('NPCs', antal('person') + ' vänner, bybor, gåtor och motståndare, i den ordning de dök upp'), byDel(D.namn.filter((n) => n.typ === 'person'), 'Utan känt pass'),
+    antal('grupp') ? [h('h2', { class: 'grp', 'data-del': '' }, 'Grupper'), D.namn.filter((n) => n.typ === 'grupp').map(nameRow)] : null];
   // Loggen visar bara förändringar i arkivet (Rasmus, 2026-12-25): det någon har lagt till, och texter som har skrivits om.
   // Samtalet förs i forumet och syns inte här; överst finns en länk dit.
   const sammaDag = (a, b) => a.toLocaleDateString('sv-SE') === b.toLocaleDateString('sv-SE');
