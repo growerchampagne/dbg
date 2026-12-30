@@ -66,9 +66,9 @@ def parse(path):
                 K['fragor'].append(cur)
             continue
         if l.startswith('> **'):
-            m = re.match(r'> \*\*(\d{4}-\d\d-\d\d) · mellan passen\.\*\* (.+)$', l)
+            m = re.match(r'> \*\*(\d{4}-\d\d-\d\d) · mellan passen\.\*\* ?(.*)$', l)
             if not m: raise SystemExit(f'{ln}: fel mellanstycke')
-            cur = {'datum': m[1], 'text': m[2], 'url': None, 'bilder': [], 'rad': ln}
+            cur = {'datum': m[1], 'text': m[2], 'url': None, 'bilder': [], 'rad': ln, 'rader': []}
             K['mellan'].append(cur); mode = 'mellan' if mode in ('huvud', 'del', 'pass', 'mellan') else mode
             cur['_m'] = True
             continue
@@ -76,6 +76,8 @@ def parse(path):
             k, _, v = l[1:].partition(' '); v = v.strip()
             if mode == 'pass' and k in RADER:
                 cur['stycken'].append(l.strip()); continue
+            if cur is not None and cur.get('_m') and k in ('r', 'regi'):
+                cur['rader'].append(l.strip()); continue
             if cur is None:
                 K['meta'][k] = v
             elif k == 'bild':
@@ -94,9 +96,13 @@ def parse(path):
         if l.strip() and cur is not None and 'stycken' in cur:
             cur['stycken'].append(l.strip())
         elif l.strip() and cur is not None and cur.get('_m'):
-            raise SystemExit(f'{ln}: lös text efter mellanstycke')
+            cur['rader'].append(l.strip())
         elif l.strip():
             raise SystemExit(f'{ln}: lös text')
+    # Ett mellanstycke som remsa (30 december 2026): raderna under rubrikraden (@r, @regi och hela citatstycken) sparas som en text med en rad per rad.
+    for m in K['mellan']:
+        if m['rader']: m['text'] = '\n'.join(([m['text']] if m['text'] else []) + m['rader'])
+        if not m['text']: raise SystemExit(f"{m['rad']}: tomt mellanstycke")
     return K
 
 
@@ -148,7 +154,13 @@ def form(K, bilddir=None):
             if not re.match(r'#F\d+ ', p['lucka']): fel.append(v + ': lucka utan fråga')
         for s in p['stycken']: noter(s, v)
         if len(p['titel']) > 45: fel.append(v + ': lång titel')
-    for m in K['mellan']: noter(m['text'], 'mellan ' + m['datum'])
+    for m in K['mellan']:
+        v = 'mellan ' + m['datum']
+        for t in m['text'].split('\n'):
+            noter(t, v)
+            if t.startswith('@r ') and not re.match(r'@r [A-ZÅÄÖ][a-zåäöé]+: \S', t): fel.append(v + f': fel replikrad: {t[:40]}')
+            if t.startswith('@regi ') and '”' in re.sub(r'\[\?:[^\[\]]+\]', '', t): fel.append(v + ': citat i regirad, ska vara @r')
+            if t.startswith('@') and not t.startswith(('@r ', '@regi ')): fel.append(v + f': okänt märke: {t[:20]}')
     if len({m['datum'] for m in K['mellan']}) != len(K['mellan']): fel.append('två mellanstycken samma dag')
     namn = set()
     for n in K['namn']:

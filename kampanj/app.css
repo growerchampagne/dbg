@@ -145,3 +145,6 @@ details.om{margin-top:10px;font-size:14.5px;color:var(--soft)}details.om summary
 /* Rasmus, 30 december 2026: strecken under namnen tog för mycket uppmärksamhet. Prickade och blekare i pass med tre delar. */
 .card.tre .nm,.snack .nm{text-decoration-style:dotted;text-decoration-thickness:1px;text-decoration-color:#a9b6a9;text-underline-offset:4px}
 .card.tre .nm:hover,.snack .nm:hover{text-decoration-style:solid;text-decoration-color:var(--gold)}
+.snack.fri{margin:22px 0 16px}
+.snack .cit{margin:7px 0 0;font:400 15.5px/1.5 Alegreya,Georgia,serif;color:#3d4a43}
+.snack .pics{margin-top:8px}

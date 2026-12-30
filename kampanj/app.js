@@ -206,7 +206,18 @@
     }
     return out;
   }
-  const between = (m) => h('div', { class: 'mellan' }, h('div', { class: 'meta' }, day(m.datum)), h('p', {}, marked(m.text)), pics(m.bilder));
+  // Ett stycke mellan passen. Har det rader med märken (30 december 2026) ritas det som en remsa, som inför och efteråt.
+  const between = (m) => {
+    const rows = String(m.text || '').split('\n');
+    if (!rows.some((t) => /^@(r|regi) /.test(t))) return h('div', { class: 'mellan' }, h('div', { class: 'meta' }, day(m.datum)), h('p', {}, marked(m.text)), pics(m.bilder));
+    const out = []; let dl = null;
+    for (const t of rows) {
+      const r = /^@r ([^:]+): ([\s\S]*)$/.exec(t);
+      if (r) { if (!dl) { dl = h('dl', { class: 'manus' }); out.push(dl); } dl.append(h('dt', {}, r[1]), h('dd', { class: /^[^A-Za-zÅÄÖåäö0-9\s]{1,3}$/.test(r[2]) && 'sign' }, marked(r[2], null, undefined, true))); }
+      else { dl = null; out.push(t.startsWith('@regi ') ? h('p', { class: 'regi' }, marked(t.slice(6), null, undefined, true)) : h('p', { class: 'cit' }, marked(t, null, undefined, true))); }
+    }
+    return h('div', { class: 'snack fri' }, h('div', { class: 'lab' }, (m.datum < D.forsta ? 'Före första passet' : m.datum > D.sista ? 'Efter sista passet' : 'Mellan passen') + ' · ' + day(m.datum, { day: 'numeric', month: 'long', year: 'numeric' })), out, pics(m.bilder));
+  };
   function tabFigurer() {
     const k = D.kampanj;
     return [sec('Rollpersoner', 'Figurerna och de som spelade dem. Tryck på ett passnummer för att läsa kvällen.'),
