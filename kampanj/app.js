@@ -284,13 +284,24 @@
     }
     const near = [...c].sort((a, b) => a.dist - b.dist).slice(0, 4), pick = near[0]?.mal || 'kampanj:';
     sheet = { opts: near.sort((a, b) => a.top - b.top), mal: pick, text: '', shot: null, note: '' };
-    draw(); document.getElementById('nytt')?.focus();
+    hem = { y: scrollY }; draw(); document.getElementById('nytt')?.focus({ preventScroll: true });
   }
   function openSheetFor(mal) {
     const [typ, id] = mal.split(':'), label = hemText({ hem: { typ, id: Number(id) } });
-    sheet = { opts: [{ mal, label }], mal, text: '', shot: null, note: '' }; draw(); document.getElementById('nytt')?.focus();
+    sheet = { opts: [{ mal, label }], mal, text: '', shot: null, note: '' }; hem = { y: scrollY }; draw(); document.getElementById('nytt')?.focus({ preventScroll: true });
   }
-  function closeSheet() { sheet = null; draw(); document.querySelector('.fab')?.focus(); }
+  // Sidan ska stå där den stod när rutan öppnades. På iPhone flyttar tangentbordet sidan medan rutan är öppen.
+  let hem = null;
+  function closeSheet() {
+    const y = hem && hem.y; hem = null; sheet = null; document.activeElement?.blur?.(); draw();
+    tillbaka(y);
+    document.querySelector('.fab')?.focus({ preventScroll: true });
+  }
+  function tillbaka(y) {
+    if (y == null) return; let rort = false; const r = () => { rort = true; };
+    addEventListener('touchstart', r, { once: true, passive: true }); addEventListener('wheel', r, { once: true, passive: true });
+    scrollTo(0, y); requestAnimationFrame(() => scrollTo(0, y)); setTimeout(() => { if (!rort) scrollTo(0, y); }, 350);
+  }
   async function pickFile(f) {
     if (!f || !sheet) return;
     try {
@@ -310,7 +321,7 @@
       if (typ !== 'kampanj') open.add(key(typ, Number(id)));
       sheet = null; say(typ === 'kampanj' ? 'Tillagt. Det ligger i loggen.' : 'Tillagt.');
     } catch (e) { sheet.note = e.message; }
-    busy = false; draw();
+    busy = false; draw(); if (!sheet) { const y = hem && hem.y; hem = null; document.activeElement?.blur?.(); tillbaka(y); }
   }
   function sheetView() {
     const s = sheet, alla = [...s.opts, { mal: 'kampanj:', label: 'Inget särskilt' }], nu = alla.find((o) => o.mal === s.mal), opt = (mal, label) => h('label', { class: 'opt' }, h('input', { type: 'radio', name: 'hem', checked: s.mal === mal, onchange: () => { s.mal = mal; } }), label);
