@@ -148,7 +148,7 @@
     const q = p.not ? qm(p.not, 'pass:' + p.id) : null;
     // Prov (30 december 2026): rader som börjar med @ delar kvällen i tre: inför, passet och efteråt. Äldre texter har inga sådana rader och ritas som förut.
     const rows = p.text || [];
-    if (rows.some((t) => /^@(infor|efter|r |regi |av |frag )/.test(t))) {
+    if (rows.some((t) => /^@(infor|efter|r |regi |av |frag |kvar )/.test(t))) {
       const mal = 'pass:' + p.id, S = { infor: [], pass: [], efter: [] }; let sec = 'pass';
       for (const t of rows) {
         if (t === '@infor' || t === '@efter') { sec = t.slice(1); continue; }
@@ -164,10 +164,10 @@
         }
         return h('div', { class: 'snack' + (cls ? ' ' + cls : '') }, h('div', { class: 'lab' }, lab), out);
       };
-      const kropp = S.pass.map((t) => (t.startsWith('@av ') ? h('div', { class: 'av' }, t.slice(4)) : t.startsWith('@frag ') ? h('p', { class: 'frag' }, marked(t.slice(6), null, mal)) : h('p', { class: 'txt ber' }, marked(t, null, mal))));
-      const tom = !S.pass.some((t) => !t.startsWith('@frag '));
+      const kropp = S.pass.map((t) => (t.startsWith('@av ') ? h('div', { class: 'av' }, t.slice(4)) : t.startsWith('@frag ') ? h('p', { class: 'frag' }, marked(t.slice(6), null, mal)) : t.startsWith('@kvar ') ? h('p', { class: 'kvar' }, marked(t.slice(6), null, mal)) : h('p', { class: 'txt ber' }, marked(t, null, mal))));
+      const tom = !S.pass.some((t) => !/^@(frag|kvar) /.test(t));
       return [remsa('Inför · ' + day(p.datum, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }), S.infor),
-        h('article', { class: 'card' + (tom ? ' thin tom' : ''), id: 'm-pass-' + p.id, 'data-mal': mal, 'data-label': (p.nr ? `Pass ${p.nr} · ` : '') + p.titel },
+        h('article', { class: 'card' + (tom ? ' thin tom' : ''), id: 'm-pass-' + p.id, 'data-mal': mal, 'data-label': (p.nr ? `Pass ${p.nr} · ` : '') + (tom ? day(p.datum) : p.titel) },
           h('div', { class: 'meta' }, p.nr ? [`Pass ${p.nr}`, p.nr && q, ' · '] : '', day(p.datum), !p.nr && q),
           !tom && h('h3', { class: 'ttl' }, p.titel),
           tom && h('p', { class: 'inget' }, S.pass.length ? 'Ingen skrev om kvällen. Det här finns kvar:' : 'Ingen skrev om kvällen.'),

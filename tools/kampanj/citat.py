@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Citatkontroll: varje ”…” i kampanjfilen ska finnas ordagrant i underlaget.
+"""Citatkontroll: varje ”…” och varje replikrad (@r Namn: …) i kampanjfilen ska finnas ordagrant i underlaget.
 Bruk: citat.py kampanjfil kalla1 [kalla2 ...]"""
 import re,sys,unicodedata
 def norm(s):
@@ -13,7 +13,8 @@ src=' '.join(norm(open(f,encoding='utf-8',errors='replace').read()) for f in sys
 bad=0;n=0
 for ln,line in enumerate(txt.split('\n'),1):
     line=re.sub(r'\[\?:[^\]]*\]','',line)
-    for q in re.findall(r'”([^”]+)”',line):
+    m=re.match(r'@r [^:]+: (.+)$',line)
+    for q in ([m[1]] if m else re.findall(r'”([^”]+)”',line)):
         n+=1
         k=norm(q)
         if k in src: continue

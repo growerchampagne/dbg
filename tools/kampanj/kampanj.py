@@ -9,6 +9,26 @@
 import re, sys, json, os, datetime
 
 TYPER = ['rollfigur', 'plats', 'person', 'grupp', 'foremal', 'bordet']
+# Passets rader (30 december 2026). En rad utan märke är passets rapport. Övriga:
+#   @infor / @efter      remsan före och efter passet börjar här
+#   @r Namn: replik      en replik ur tråden, ordagrant och utan citattecken
+#   @regi text           en kort rad från berättaren i en remsa
+#   @av Berättat av …    vem som berättar raderna som följer i rapporten
+#   @frag ”…” · vem      ett löst citat från kvällen, när ingen rapport finns
+#   @kvar text           en lös mening från berättaren, när ingen rapport finns
+RADER = ('infor', 'efter', 'r', 'regi', 'av', 'frag', 'kvar')
+
+
+def delar_av(rader):
+    """Delar passets rader i inför, pass och efteråt, på samma sätt som sidan gör."""
+    S = {'infor': [], 'pass': [], 'efter': []}; sec = 'pass'
+    for t in rader:
+        if t in ('@infor', '@efter'): sec = t[1:]; continue
+        if sec == 'infor' and not re.match(r'@(r|regi) ', t): sec = 'pass'
+        S[sec].append(t)
+    return S
+
+
 BAS = {'rollfigur': 0, 'plats': 1000, 'person': 3000, 'grupp': 3500, 'foremal': 3900, 'bordet': 4100}
 
 
@@ -54,6 +74,8 @@ def parse(path):
             continue
         if l.startswith('@'):
             k, _, v = l[1:].partition(' '); v = v.strip()
+            if mode == 'pass' and k in RADER:
+                cur['stycken'].append(l.strip()); continue
             if cur is None:
                 K['meta'][k] = v
             elif k == 'bild':
@@ -91,6 +113,7 @@ def form(K, bilddir=None):
         for m in re.finditer(r'#(F\d+)', t):
             anv.add(m[1])
             if m[1] not in fids: fel.append(f'{var}: {m[1]} finns inte')
+        if t.startswith('@r '): return
         if t.count('”') % 2: fel.append(f'{var}: udda antal citattecken')
         if re.search(r'[“"]', re.sub(r'”[^”]*”', '', t)): fel.append(f'{var}: raka eller fel citattecken utanför citat')
         if '—' in t or ' – ' in re.sub(r'”[^”]*”', '', t): fel.append(f'{var}: tankstreck')
@@ -100,6 +123,26 @@ def form(K, bilddir=None):
         if p['sakerhet'] not in ('sakert', 'troligt', 'mojligt'): fel.append(v + ': säkerhet')
         if not p['url']: fel.append(v + ': saknar @url')
         if not p['stycken']: fel.append(v + ': saknar text')
+        R = p['stycken']; S = delar_av(R)
+        if any(t.startswith('@') for t in R):
+            if R.count('@infor') > 1 or R.count('@efter') > 1: fel.append(v + ': två remsor av samma sort')
+            if '@infor' in R and R[0] != '@infor': fel.append(v + ': @infor ska stå först')
+            for k in ('infor', 'efter'):
+                if '@' + k in R and not S[k]: fel.append(v + f': tom remsa @{k}')
+                for t in S[k]:
+                    if not re.match(r'@(r|regi) ', t): fel.append(v + f': i @{k} får bara @r och @regi stå: {t[:40]}')
+            for i, t in enumerate(R):
+                if t.startswith('@r ') and not re.match(r'@r [A-ZÅÄÖ][a-zåäöé]+: \S', t): fel.append(v + f': fel replikrad: {t[:40]}')
+                if t.startswith('@regi ') and '”' in re.sub(r'\[\?:[^\[\]]+\]', '', t): fel.append(v + ': citat i regirad, ska vara @r')
+                if t.startswith('@av ') and (i + 1 >= len(R) or R[i + 1].startswith('@')): fel.append(v + ': @av utan text efter')
+                if t.startswith('@frag ') and not re.match(r'@frag ”[^”]+” · \S', re.sub(r'\[\?:[^\[\]]+\]', '', t)): fel.append(v + f': fel fragmentrad: {t[:40]}')
+            for t in S['pass']:
+                if t.startswith(('@r ', '@regi ')): fel.append(v + f': replik eller regi utanför remsa: {t[:40]}')
+            rapport = [t for t in S['pass'] if not t.startswith(('@frag ', '@kvar '))]
+            lost = [t for t in S['pass'] if t.startswith(('@frag ', '@kvar '))]
+            if rapport and lost: fel.append(v + ': både rapport och lösa rader (@frag, @kvar)')
+            if p['lucka'] and rapport: fel.append(v + ': lucka men ändå en rapport')
+            if not rapport and not lost and not p['lucka']: fel.append(v + ': ingen rapport och ingen lucka')
         if p['lucka']:
             noter(p['lucka'], v)
             if not re.match(r'#F\d+ ', p['lucka']): fel.append(v + ': lucka utan fråga')
