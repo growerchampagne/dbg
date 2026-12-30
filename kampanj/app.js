@@ -392,10 +392,8 @@
   function delrad() {
     if (!MED_DELAR.includes(tab)) return null;
     const lank = (till, text, label) => h('button', { type: 'button', 'data-till': till, 'aria-label': label, onclick: () => hopp(till) }, h('span', {}, text));
-    const rad = h('div', { class: 'parts', role: 'group', 'aria-label': 'Hoppa till del' }, tab === 'pass' && D.prolog && lank('del-prolog', 'Prolog'), D.delar.map((d) => lank('del-' + d.id, d.ordning, 'Del ' + d.ordning)), tab === 'pass' && D.epilog && lank('del-epilog', 'Epilog'));
-    // Knappen ligger utanför raden som scrollar i sidled, så att den alltid syns.
-    const val = tab === 'pass' && D.pass.some((q) => (q.text || []).some((t) => t === '@infor' || t === '@efter')) && h('button', { class: 'snackval', type: 'button', 'aria-pressed': String(snack), onclick: vaxlaSnack }, 'Snack');
-    return h('div', { class: 'w partsrad' }, rad, val);
+    return h('div', { class: 'w parts', role: 'group', 'aria-label': 'Hoppa till del' }, tab === 'pass' && D.prolog && lank('del-prolog', 'Prolog'), D.delar.map((d) => lank('del-' + d.id, d.ordning, 'Del ' + d.ordning)), tab === 'pass' && D.epilog && lank('del-epilog', 'Epilog'),
+      tab === 'pass' && D.pass.some((q) => (q.text || []).some((t) => t === '@infor' || t === '@efter')) && h('button', { class: 'snackval', type: 'button', 'aria-pressed': String(snack), onclick: vaxlaSnack }, h('span', {}, 'Snack')));
   }
   function spy() {
     const nav = document.querySelector('nav.tabs'); if (!nav) return;
