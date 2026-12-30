@@ -146,6 +146,34 @@
   function passCard(p) {
     // En lucka i kvällen visas som ett frågetecken vid passnumret, inte i texten.
     const q = p.not ? qm(p.not, 'pass:' + p.id) : null;
+    // Prov (30 december 2026): rader som börjar med @ delar kvällen i tre: inför, passet och efteråt. Äldre texter har inga sådana rader och ritas som förut.
+    const rows = p.text || [];
+    if (rows.some((t) => /^@(infor|efter|r |regi |av |frag )/.test(t))) {
+      const mal = 'pass:' + p.id, S = { infor: [], pass: [], efter: [] }; let sec = 'pass';
+      for (const t of rows) {
+        if (t === '@infor' || t === '@efter') { sec = t.slice(1); continue; }
+        if (sec === 'infor' && !/^@(r|regi) /.test(t)) sec = 'pass';
+        S[sec].push(t);
+      }
+      const remsa = (lab, list, cls) => {
+        if (!list.length) return null; const out = []; let dl = null;
+        for (const t of list) {
+          const m = /^@r ([^:]+): ([\s\S]*)$/.exec(t);
+          if (m) { if (!dl) { dl = h('dl', { class: 'manus' }); out.push(dl); } dl.append(h('dt', {}, m[1]), h('dd', { class: /^[^A-Za-zÅÄÖåäö0-9\s]{1,3}$/.test(m[2]) && 'sign' }, marked(m[2], null, mal))); }
+          else { dl = null; out.push(h('p', { class: 'regi' }, marked(t.replace(/^@regi /, ''), null, mal))); }
+        }
+        return h('div', { class: 'snack' + (cls ? ' ' + cls : '') }, h('div', { class: 'lab' }, lab), out);
+      };
+      const kropp = S.pass.map((t) => (t.startsWith('@av ') ? h('div', { class: 'av' }, t.slice(4)) : t.startsWith('@frag ') ? h('p', { class: 'frag' }, marked(t.slice(6), null, mal)) : h('p', { class: 'txt ber' }, marked(t, null, mal))));
+      const tom = !S.pass.some((t) => !t.startsWith('@frag '));
+      return [remsa('Inför · ' + day(p.datum, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }), S.infor),
+        h('article', { class: 'card' + (tom ? ' thin' : ''), id: 'm-pass-' + p.id, 'data-mal': mal, 'data-label': (p.nr ? `Pass ${p.nr} · ` : '') + p.titel },
+          h('div', { class: 'meta' }, p.nr ? [`Pass ${p.nr}`, p.nr && q, ' · '] : '', day(p.datum), !p.nr && q),
+          !tom && h('h3', { class: 'ttl' }, p.titel),
+          tom && h('p', { class: 'inget' }, S.pass.length ? 'Ingen skrev om kvällen. Det här finns kvar:' : 'Ingen skrev om kvällen.'),
+          kropp, pics(p.bilder), adds('pass', p.id)),
+        remsa('Efteråt', S.efter, 'efter')];
+    }
     return h('article', { class: 'card', id: 'm-pass-' + p.id, 'data-mal': 'pass:' + p.id, 'data-label': (p.nr ? `Pass ${p.nr} · ` : '') + p.titel },
       h('div', { class: 'meta' }, p.nr ? [`Pass ${p.nr}`, p.nr && q, ' · '] : '', day(p.datum), !p.nr && q),
       h('h3', { class: 'ttl' }, p.titel),

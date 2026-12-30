@@ -120,3 +120,17 @@ details.om{margin-top:10px;font-size:14.5px;color:var(--soft)}details.om summary
 .note b svg{vertical-align:-2px}
 .note a.tillforum svg{vertical-align:-2px;margin-right:4px}.note a.tillforum span{text-decoration:underline}
 @media (max-width:359px){.tab{font-size:13.5px;padding:0 5px}.tabrad,.parts{padding-inline:6px}.parts button{min-width:29px;padding:0 1px}}
+
+/* Prov 30 december 2026: inför och efteråt som manus i remsor runt passet. */
+.snack{margin:20px 0 8px;padding:0 4px 0 12px;border-left:2px solid var(--line)}
+.snack.efter{margin:8px 0 0}
+.snack .lab{font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+.regi{margin:3px 0 0;font-size:14.5px;line-height:1.35;font-style:italic;color:var(--soft)}
+.manus{margin:4px 0 0;display:grid;grid-template-columns:60px 1fr;column-gap:9px;row-gap:3px}
+.manus dt{margin:0;padding-top:3px;text-align:right;font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--soft);overflow-wrap:normal}
+.manus dd{margin:0;font-size:15px;line-height:1.38;color:#3d4a43}
+.manus dd.sign{font:700 20px/1.1 Alegreya,Georgia,serif;color:var(--ink)}
+.av{margin:6px 0 0;font-size:13px;color:var(--soft)}
+.txt.ber{font:500 17px/1.42 Alegreya,Georgia,serif}
+.inget{margin:6px 0 2px;font-size:14.5px;color:var(--soft)}
+.frag{margin:6px 0 0;font:italic 500 16.5px/1.35 Alegreya,Georgia,serif}
