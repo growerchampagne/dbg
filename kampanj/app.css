@@ -136,3 +136,9 @@ details.om{margin-top:10px;font-size:14.5px;color:var(--soft)}details.om summary
 .frag{margin:6px 0 0;font:italic 500 16.5px/1.35 Alegreya,Georgia,serif}
 .card.thin.tom{background:var(--card)}
 .kvar{margin:6px 0 0;font:500 16.5px/1.38 Alegreya,Georgia,serif}
+/* P1 (Rasmus, 30 december 2026): rapporten i normal vikt, med mer luft. Halvfet text kändes skrikig bredvid remsorna. */
+.txt.ber{margin:11px 0 0;font:400 16.5px/1.6 Alegreya,Georgia,serif;color:#26332c}
+.card.tre{padding:16px 18px 18px}.card.tre .ttl{margin-bottom:4px}
+.card.tre .nm{text-decoration-color:var(--line);text-underline-offset:3px}
+.kvar{margin:8px 0 0;font:400 16.5px/1.55 Alegreya,Georgia,serif;color:#26332c}
+.frag{font-weight:400}
