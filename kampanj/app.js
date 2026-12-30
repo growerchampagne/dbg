@@ -104,7 +104,7 @@
     try { D = await api({ action: 'lagg_till', mal: { typ, id: Number(id) }, text: OVIKT + text }); prep(); note = null; say('Frågetecknet är borta. Det går att ångra i loggen.'); } catch (e) { say(e.message); }
     busy = false; draw();
   }
-  const marked = (t, self, mal) => String(t || '').split(/\[\?:([^\]]*)\]/g).map((x, i) => (i % 2 ? (D.ovikt.has(nkey(parseNote(x).text, mal)) ? null : qm(x, mal)) : rich(x, self)));
+  const marked = (t, self, mal) => String(t || '').split(/\[\?:([^\]]*)\]/g).map((x, i) => (i % 2 ? (D.ovikt.has(nkey(parseNote(x).text, mal)) ? null : qm(x, mal)) : rich(x.replace(/\\"/g, '"'), self)));
   const linkify = (t) => t.split(/(https?:\/\/[^\s]+)/g).map((s, i) => (i % 2 ? h('a', { href: s, target: '_blank', rel: 'noopener noreferrer' }, s) : s));
 
   // ---- navigering ----
