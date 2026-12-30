@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Inläsning som JSON + fast SQL, i bitar som ryms i ett execute_sql-anrop.
   kampanj_json.py steg1 kampanj.md            -> steg1.sql
-  kampanj_json.py steg2 kampanj.md fragor.json [underlag] -> steg2-1.sql ..."""
+  kampanj_json.py steg2 kampanj.md fragor.json [underlag] -> steg2-1.sql ...
+Källans typ tas ur @kalltyp i huvudet (facebook om raden saknas, blogg för bloggen)."""
 import sys, json
 sys.path.insert(0, __file__.rsplit('/', 1)[0])
 import kampanj as kp
@@ -23,6 +24,7 @@ insert into dbg.fraga(kampanj_id,pass_id,till,fraga,bakgrund,status) select '{ki
 commit;
 select json_object_agg(x.f, q.id) from (select {J([[f['f'], f['titel']] for f in K['fragor']])} j) k, jsonb_array_elements(k.j) e, lateral (select e->>0 f, e->>1 t) x join dbg.fraga q on q.kampanj_id='{kid}' and q.fraga=x.t;""")
 else:
+    KT = K['meta'].get('kalltyp', 'facebook'); assert KT in ('facebook', 'blogg')
     F = json.load(open(sys.argv[3])); underlag = sys.argv[4] if len(sys.argv) > 4 else '2026-12-24'
     b = lambda t: kp.byt(t, F)
     P = [{'n': p['nr'], 'u': p['url'], 'l': b(p['lucka']) if p['lucka'] else None, 's': [b(s) for s in p['stycken']], 'b': [[x['fil'], x['text']] for x in p['bilder']]} for p in K['pass']]
@@ -43,10 +45,10 @@ else:
     for i, d in enumerate(bitar, 1):
         open(f'steg2-{i}.sql', 'w').write(f"""begin;
 create temp table _k on commit drop as select {J(d)} j;
-insert into dbg.kalla(kampanj_id,pass_id,typ,url,synlig) select '{kid}',{pid},'facebook',x.u,'privat' from _k, jsonb_to_recordset(j->'pass') x(n int,u text) order by x.n;
+insert into dbg.kalla(kampanj_id,pass_id,typ,url,synlig) select '{kid}',{pid},'{KT}',x.u,'privat' from _k, jsonb_to_recordset(j->'pass') x(n int,u text) order by x.n;
 update dbg.pass p set kallnot=x.l from _k, jsonb_to_recordset(j->'pass') x(n int,l text) where p.kampanj_id='{kid}' and p.nummer=x.n and x.l is not null;
 insert into dbg.version(pass_id,nr,status,skriven_av,underlag) select {pid},1,'gallande','claude','{underlag}' from _k, jsonb_to_recordset(j->'pass') x(n int) order by x.n;
-insert into dbg.innehall(version_id,ordning,typ,text,grund,kalla_id) select v.id,s.o,'text',s.t,'kalla',c.id from _k, jsonb_to_recordset(j->'pass') x(n int,s jsonb), jsonb_array_elements_text(x.s) with ordinality s(t,o), dbg.pass p, dbg.version v, dbg.kalla c where p.kampanj_id='{kid}' and p.nummer=x.n and v.pass_id=p.id and v.nr=1 and c.pass_id=p.id and c.typ='facebook' order by x.n,s.o;
+insert into dbg.innehall(version_id,ordning,typ,text,grund,kalla_id) select v.id,s.o,'text',s.t,'kalla',c.id from _k, jsonb_to_recordset(j->'pass') x(n int,s jsonb), jsonb_array_elements_text(x.s) with ordinality s(t,o), dbg.pass p, dbg.version v, dbg.kalla c where p.kampanj_id='{kid}' and p.nummer=x.n and v.pass_id=p.id and v.nr=1 and c.pass_id=p.id and c.typ='{KT}' order by x.n,s.o;
 insert into dbg.kalla(kampanj_id,pass_id,typ,fil,innehall,synlig) select '{kid}',{pid},'bild',e->>0,e->>1,'ganget' from _k, jsonb_to_recordset(j->'pass') x(n int,b jsonb), jsonb_array_elements(x.b) e order by x.n;
 insert into dbg.ogonblick(kampanj_id,datum,text,ordning) select '{kid}',x.d,x.t,0 from _k, jsonb_to_recordset(j->'mellan') x(d date,t text) order by x.d;
 insert into dbg.kalla(kampanj_id,typ,fil,innehall,synlig,ogonblick_id) select '{kid}','bild',e->>0,e->>1,'ganget',(select id from dbg.ogonblick where kampanj_id='{kid}' and pass_id is null and datum=x.d) from _k, jsonb_to_recordset(j->'mellan') x(d date,b jsonb), jsonb_array_elements(x.b) e order by x.d;
