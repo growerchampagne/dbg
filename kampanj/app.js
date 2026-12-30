@@ -104,19 +104,22 @@
     try { D = await api({ action: 'lagg_till', mal: { typ, id: Number(id) }, text: OVIKT + text }); prep(); note = null; say('Frågetecknet är borta. Det går att ångra i loggen.'); } catch (e) { say(e.message); }
     busy = false; draw();
   }
-  const marked = (t, self, mal) => String(t || '').split(/\[\?:([^\]]*)\]/g).map((x, i) => (i % 2 ? (D.ovikt.has(nkey(parseNote(x).text, mal)) ? null : qm(x, mal)) : rich(x.replace(/\\"/g, '"'), self)));
+  const marked = (t, self, mal, ren) => String(t || '').split(/\[\?:([^\]]*)\]/g).map((x, i) => (i % 2 ? (D.ovikt.has(nkey(parseNote(x).text, mal)) ? null : qm(x, mal)) : ren ? x.replace(/\\"/g, '"') : rich(x.replace(/\\"/g, '"'), self)));
   const linkify = (t) => t.split(/(https?:\/\/[^\s]+)/g).map((s, i) => (i % 2 ? h('a', { href: s, target: '_blank', rel: 'noopener noreferrer' }, s) : s));
 
   // ---- navigering ----
   function go(t, typ, id) {
-    const byt = t !== tab; tab = t; draw();
+    const byt = t !== tab, steg = byt || !!typ;
+    // Platsen man lämnar sparas i historiken, så att bakåt går tillbaka dit och inte till sidans topp.
+    if (steg) { try { history.replaceState({ y: scrollY }, ''); } catch { /* ok */ } }
+    tab = t; draw();
     requestAnimationFrame(() => {
       const e = typ ? document.getElementById('m-' + typ + '-' + id) : null;
       if (!e) { scrollTo(0, 0); return; }
       e.scrollIntoView({ block: 'start', behavior: quiet() ? 'auto' : 'smooth' });
       e.classList.remove('hit'); void e.offsetWidth; e.classList.add('hit');
     });
-    try { history[byt ? 'pushState' : 'replaceState'](null, '', '#' + t); } catch { /* ok */ }
+    try { history[steg ? 'pushState' : 'replaceState'](null, '', '#' + t); } catch { /* ok */ }
   }
   const passChips = (nrs) => nrs && nrs.length ? h('div', { class: 'chips', role: 'group', 'aria-label': 'Pass' }, nrs.map((nr) => { const p = D.passNr.get(nr); return p && h('button', { class: 'chip', type: 'button', 'aria-label': 'Pass ' + nr, onclick: () => go('pass', 'pass', p.id) }, nr); })) : null;
   const pics = (list) => list && list.length ? h('div', { class: 'pics' }, list.filter((b) => b.url).map((b) => h('button', { class: 'pic', type: 'button', 'aria-label': 'Visa bilden' + (b.text ? ': ' + b.text : ''), onclick: () => { light = b; draw(); } }, h('img', { src: b.url, alt: b.text || '', loading: 'lazy' })))) : null;
@@ -159,8 +162,8 @@
         if (!list.length) return null; const out = []; let dl = null;
         for (const t of list) {
           const m = /^@r ([^:]+): ([\s\S]*)$/.exec(t);
-          if (m) { if (!dl) { dl = h('dl', { class: 'manus' }); out.push(dl); } dl.append(h('dt', {}, m[1]), h('dd', { class: /^[^A-Za-zÅÄÖåäö0-9\s]{1,3}$/.test(m[2]) && 'sign' }, marked(m[2], null, mal))); }
-          else { dl = null; out.push(h('p', { class: 'regi' }, marked(t.replace(/^@regi /, ''), null, mal))); }
+          if (m) { if (!dl) { dl = h('dl', { class: 'manus' }); out.push(dl); } dl.append(h('dt', {}, m[1]), h('dd', { class: /^[^A-Za-zÅÄÖåäö0-9\s]{1,3}$/.test(m[2]) && 'sign' }, marked(m[2], null, mal, true))); }
+          else { dl = null; out.push(h('p', { class: 'regi' }, marked(t.replace(/^@regi /, ''), null, mal, true))); }
         }
         return h('div', { class: 'snack' + (cls ? ' ' + cls : '') }, h('div', { class: 'lab' }, lab), out);
       };
@@ -401,7 +404,8 @@
     for (const b of nav.querySelectorAll('.parts button')) { const on = !!nu && b.dataset.till === nu; b.classList.toggle('here', on); on ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current'); }
   }
   let spyT = 0; addEventListener('scroll', () => { if (spyT) return; spyT = requestAnimationFrame(() => { spyT = 0; spy(); }); }, { passive: true });
-  addEventListener('popstate', () => { const t = location.hash.slice(1) || 'pass'; if (D && t !== tab && TABS.some(([id]) => id === t)) { tab = t; draw(); scrollTo(0, 0); spy(); } });
+  try { history.scrollRestoration = 'manual'; } catch { /* ok */ }
+  addEventListener('popstate', (e) => { const t = location.hash.slice(1) || 'pass'; if (D && TABS.some(([id]) => id === t)) { tab = t; note = null; draw(); tillbaka((e.state && e.state.y) || 0); spy(); } });
   // Ett tryck var som helst utanför noten stänger den. pointerdown, eftersom click inte når hit från vanlig text på iPhone.
   addEventListener('pointerdown', (e) => { if (note && !(e.target.closest && e.target.closest('.qm, .note'))) { note = null; draw(); } }, true);
   addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; if (intro) closeIntro(); else if (note) { note = null; draw(); } else if (light) { light = null; draw(); } else if (sheet) closeSheet(); });
