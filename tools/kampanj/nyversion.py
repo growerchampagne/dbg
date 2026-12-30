@@ -43,7 +43,7 @@ update dbg.version v set status='ersatt' from _k where v.id=_k.gid;
 insert into dbg.version(pass_id,nr,status,skriven_av,underlag) select pid,ny,'gallande','claude','{underlag}' from _k order by n;
 insert into dbg.innehall(version_id,ordning,typ,text,grund,kalla_id)
   select v.id, e.o, 'text', case when jsonb_typeof(e.r)='string' then e.r#>>'{{}}' when e.r ? 'q' then regexp_replace(o.text,'^[^”]*','') else o.text end, 'kalla', _k.kid
-  from _k join dbg.version v on v.pass_id=_k.pid and v.nr=_k.ny, jsonb_array_elements(_k.s) with ordinality e(r,o)
+  from _k join dbg.version v on v.pass_id=_k.pid and v.nr=_k.ny cross join lateral jsonb_array_elements(_k.s) with ordinality e(r,o)
   left join dbg.innehall o on o.version_id=_k.gid and o.ordning=coalesce((e.r->>'p')::int,(e.r->>'q')::int) order by _k.n, e.o;
 select count(*) pass, (select count(*) from dbg.innehall i join dbg.version v on v.id=i.version_id join _k on _k.pid=v.pass_id and v.nr=_k.ny where i.text is null) tomma from _k;
 commit;""")
