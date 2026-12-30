@@ -162,8 +162,6 @@
           if (m) { if (!dl) { dl = h('dl', { class: 'manus' }); out.push(dl); } dl.append(h('dt', {}, m[1]), h('dd', { class: /^[^A-Za-zÅÄÖåäö0-9\s]{1,3}$/.test(m[2]) && 'sign' }, marked(m[2], null, mal))); }
           else { dl = null; out.push(h('p', { class: 'regi' }, marked(t.replace(/^@regi /, ''), null, mal))); }
         }
-        const nyckel = p.id + (cls || 'infor');
-        if (!snack && !snackOppna.has(nyckel)) { const n = list.filter((t) => t.startsWith('@r ')).length; return h('button', { class: 'snack hop' + (cls ? ' ' + cls : ''), type: 'button', 'aria-expanded': 'false', onclick: () => { snackOppna.add(nyckel); draw(); } }, h('span', { class: 'lab' }, lab), h('span', { class: 'ant' }, n ? ` · ${n} ${n === 1 ? 'replik' : 'repliker'}` : ' · en rad'), ' ›'); }
         return h('div', { class: 'snack' + (cls ? ' ' + cls : '') }, h('div', { class: 'lab' }, lab), out);
       };
       const kropp = S.pass.map((t) => (t.startsWith('@av ') ? h('div', { class: 'av' }, t.slice(4)) : t.startsWith('@frag ') ? h('p', { class: 'frag' }, marked(t.slice(6), null, mal)) : h('p', { class: 'txt ber' }, marked(t, null, mal))));
@@ -375,32 +373,21 @@
     scrollTo(0, y);
     const nav = document.querySelector('nav.tabs');
     document.documentElement.style.scrollPaddingTop = nav.offsetHeight + 8 + 'px';
-    for (const b of nav.querySelectorAll('.parts button[data-till]')) b.disabled = !document.getElementById(b.dataset.till);
+    for (const b of nav.querySelectorAll('.parts button')) b.disabled = !document.getElementById(b.dataset.till);
     spy();
   }
   // Delarna som länkar direkt under flikraden (Rasmus, 2026-12-25). De följer med när man scrollar, och delen man är i är markerad.
-  // Prov (30 december 2026): snacket runt passen går att fälla ihop. Valet sparas i webbläsaren. En hopfälld remsa öppnas med ett tryck.
-  let snack = true; try { snack = localStorage.getItem('dbg-snack') !== '0'; } catch { /* utan lagring är det öppet */ }
-  const snackOppna = new Set();
-  function vaxlaSnack() {
-    const nav = document.querySelector('nav.tabs'), kant = nav ? nav.getBoundingClientRect().bottom : 0;
-    const a = [...document.querySelectorAll('main article.card')].find((e) => e.getBoundingClientRect().bottom > kant), topp = a && a.getBoundingClientRect().top;
-    snack = !snack; snackOppna.clear(); try { localStorage.setItem('dbg-snack', snack ? '1' : '0'); } catch { /* ok */ }
-    draw();
-    const b = a && document.getElementById(a.id); if (b) scrollBy(0, b.getBoundingClientRect().top - topp);
-  }
   function delrad() {
     if (!MED_DELAR.includes(tab)) return null;
     const lank = (till, text, label) => h('button', { type: 'button', 'data-till': till, 'aria-label': label, onclick: () => hopp(till) }, h('span', {}, text));
-    return h('div', { class: 'w parts', role: 'group', 'aria-label': 'Hoppa till del' }, tab === 'pass' && D.prolog && lank('del-prolog', 'Prolog'), D.delar.map((d) => lank('del-' + d.id, d.ordning, 'Del ' + d.ordning)), tab === 'pass' && D.epilog && lank('del-epilog', 'Epilog'),
-      tab === 'pass' && D.pass.some((q) => (q.text || []).some((t) => t === '@infor' || t === '@efter')) && h('button', { class: 'snackval', type: 'button', 'aria-pressed': String(snack), onclick: vaxlaSnack }, h('span', {}, 'Snack')));
+    return h('div', { class: 'w parts', role: 'group', 'aria-label': 'Hoppa till del' }, tab === 'pass' && D.prolog && lank('del-prolog', 'Prolog'), D.delar.map((d) => lank('del-' + d.id, d.ordning, 'Del ' + d.ordning)), tab === 'pass' && D.epilog && lank('del-epilog', 'Epilog'));
   }
   function spy() {
     const nav = document.querySelector('nav.tabs'); if (!nav) return;
     const r = nav.getBoundingClientRect(); nav.classList.toggle('stuck', r.top <= 0 && scrollY > 4);
     let nu = null;
     for (const e of document.querySelectorAll('main [data-del]')) { if (nu === null) nu = e.dataset.del; if (e.getBoundingClientRect().top <= r.bottom + 16) nu = e.dataset.del; else break; }
-    for (const b of nav.querySelectorAll('.parts button[data-till]')) { const on = !!nu && b.dataset.till === nu; b.classList.toggle('here', on); on ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current'); }
+    for (const b of nav.querySelectorAll('.parts button')) { const on = !!nu && b.dataset.till === nu; b.classList.toggle('here', on); on ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current'); }
   }
   let spyT = 0; addEventListener('scroll', () => { if (spyT) return; spyT = requestAnimationFrame(() => { spyT = 0; spy(); }); }, { passive: true });
   addEventListener('popstate', () => { const t = location.hash.slice(1) || 'pass'; if (D && t !== tab && TABS.some(([id]) => id === t)) { tab = t; draw(); scrollTo(0, 0); spy(); } });
