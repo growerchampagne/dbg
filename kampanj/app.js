@@ -173,7 +173,7 @@
         h('article', { class: 'card tre' + (tom ? ' thin tom' : ''), id: 'm-pass-' + p.id, 'data-mal': mal, 'data-label': (p.nr ? `Pass ${p.nr} · ` : '') + (tom ? day(p.datum) : p.titel) },
           h('div', { class: 'meta' }, p.nr ? [`Pass ${p.nr}`, p.nr && q, ' · '] : '', day(p.datum), !p.nr && q),
           !tom && h('h3', { class: 'ttl' }, p.titel),
-          tom && h('p', { class: 'inget' }, S.pass.length ? 'Ingen skrev om kvällen. Det här finns kvar:' : 'Ingen skrev om kvällen.'),
+          tom && h('p', { class: 'inget' }, S.pass.length ? 'Ingen skrev om kvällen. Det här finns kvar:' : D.kampanj.pagar ? 'Inget är inlagt än.' : 'Ingen skrev om kvällen.'),
           kropp, pics(p.bilder), adds('pass', p.id)),
         remsa('Efteråt', S.efter, 'efter')];
     }
@@ -237,10 +237,12 @@
     return out;
   }
   const antal = (typ) => D.namn.filter((n) => n.typ === typ).length;
-  const tabPlatser = () => [sec('Platser', antal('plats') + ' platser, i den ordning ni kom dit'), byDel(D.namn.filter((n) => n.typ === 'plats'), 'Utan känt pass'),
+  // En kampanj som just har börjat läggas in har inga platser eller NPCs än. Då visas en rad i stället för tomma rubriker.
+  const tomFlik = (rubrik) => [sec(rubrik), h('p', { class: 'txt', style: 'margin-top:14px' }, 'Inget är inlagt än. Tryck på plus för att lägga till.')];
+  const tabPlatser = () => !(antal('plats') + antal('foremal') + antal('bordet')) ? tomFlik('Platser') : [sec('Platser', antal('plats') + ' platser, i den ordning ni kom dit'), byDel(D.namn.filter((n) => n.typ === 'plats'), 'Utan känt pass'),
     h('h2', { class: 'grp', 'data-del': '' }, 'Föremål'), D.namn.filter((n) => n.typ === 'foremal').map(nameRow),
     h('h2', { class: 'grp', 'data-del': '' }, 'Vid bordet'), h('p', { class: 'sub', style: 'margin-top:2px' }, 'Det som hörde till kvällarna på riktigt.'), D.namn.filter((n) => n.typ === 'bordet').map(nameRow)];
-  const tabPersoner = () => [sec('NPCs', antal('person') + ' vänner, bybor, gåtor och motståndare, i den ordning de dök upp'), byDel(D.namn.filter((n) => n.typ === 'person'), 'Utan känt pass'),
+  const tabPersoner = () => !(antal('person') + antal('grupp')) ? tomFlik('NPCs') : [sec('NPCs', antal('person') + ' vänner, bybor, gåtor och motståndare, i den ordning de dök upp'), byDel(D.namn.filter((n) => n.typ === 'person'), 'Utan känt pass'),
     antal('grupp') ? [h('h2', { class: 'grp', 'data-del': '' }, 'Grupper'), D.namn.filter((n) => n.typ === 'grupp').map(nameRow)] : null];
   // Loggen visar bara förändringar i arkivet (Rasmus, 2026-12-25): det någon har lagt till, och texter som har skrivits om.
   // Samtalet förs i forumet och syns inte här; överst finns en länk dit.
@@ -372,7 +374,7 @@
       h('div', { class: 'intro', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'intro-h' },
         h('div', { class: 'meta' }, 'Arkivet'), h('h2', { id: 'intro-h' }, D.kampanj.namn),
         h('p', {}, 'Här är kampanjen som vi minns den: pass för pass, med platser, NPCs och rollpersoner.'),
-        rad(I.plus, 'Lägg till', ['Tryck på plus när du vill lägga till något: en kommentar, en bild eller en länk. Det sparas med ditt namn och blir ett inlägg under ', forum, ' i Discord.']),
+        rad(I.plus, 'Lägg till', ['Tryck på plus när du vill lägga till något: en kommentar, en bild eller en länk. Det sparas med ditt namn', D.fragor && D.fragor.trad ? [' och blir ett inlägg under ', forum, ' i Discord.'] : '.']),
         rad(I.q, 'Frågetecken', ['Små frågetecken i texten visar detaljer Skrivaren är osäker kring. Tryck på det för att ', h('i', {}, 'Korrigera'), ' eller bekräfta att det ', h('i', {}, 'Ser ok ut'), '. Pratbubblor ', svg(BUBBLOR, 14, 2.2), ' betyder att det finns en fråga om saken i forumet.']),
         rad(I.x, 'Ta bort', 'Det du har lagt till syns på stället och i loggen. Tryck Ta bort där, så försvinner det helt, också ur Discord.'),
         h('button', { class: 'go', type: 'button', onclick: closeIntro }, 'Börja läsa'))];
