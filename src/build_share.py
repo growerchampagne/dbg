@@ -35,11 +35,11 @@ def page(n,t):
 <meta property="og:image" content="{SITE}lucka/{n}/og.jpg">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta http-equiv="refresh" content="0; url=../../#lucka-{n}">
+<meta http-equiv="refresh" content="0; url={SITE}julkalender#lucka-{n}">
 <link rel="canonical" href="{SITE}lucka/{n}/">
-<script>location.replace('../../#lucka-{n}')</script>
+<script>location.replace('{SITE}julkalender#lucka-{n}')</script>
 </head><body style="font-family:Georgia,serif;background:#f5eedd;color:#3b2f22;padding:40px">
-<p><a href="../../#lucka-{n}">Öppna lucka {n} i julkalendern</a></p></body></html>'''
+<p><a href="{SITE}julkalender#lucka-{n}">Öppna lucka {n} i julkalendern</a></p></body></html>'''
 async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(executable_path='/usr/bin/google-chrome')

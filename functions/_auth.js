@@ -42,4 +42,4 @@ export async function callFn(env, fn, body) {
 }
 export const callArkiv = (env, body) => callFn(env, 'dbg-arkiv', body);
 // Bara vanliga sökvägar på den här sidan, aldrig en annan webbplats.
-export const safeNext = (s) => (/^\/[a-z0-9-]+(\/[a-z0-9-]+)*$/.test(s || '') ? s : '/inloggad');
+export const safeNext = (s) => (/^\/([a-z0-9-]+(\/[a-z0-9-]+)*)?$/.test(s || '') ? s : '/');

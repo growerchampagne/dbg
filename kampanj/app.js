@@ -387,7 +387,7 @@
     const body = { pass: tabPass, figurer: tabFigurer, platser: tabPlatser, personer: tabPersoner, logg: tabLogg }[tab]();
     const dot = tab !== 'logg' && !seen(false);
     app.replaceChildren(...[
-      h('header', { class: 'top w' }, h('small', {}, 'DBG et al. · arkivet'), h('h1', {}, k.namn), h('p', {}, [k.system, 'SL ' + k.sl, k.period, D.passNr.size + ' pass'].filter(Boolean).join(' · '))),
+      h('header', { class: 'top w' }, h('small', {}, DC ? 'DBG et al. · arkivet' : h('a', { class: 'hemat', href: '/' }, '‹ DBG et al.')), h('h1', {}, k.namn), h('p', {}, [k.system, 'SL ' + k.sl, k.period, D.passNr.size + ' pass'].filter(Boolean).join(' · '))),
       h('nav', { class: 'tabs' }, h('div', { class: 'w tabrad', role: 'tablist', 'aria-label': 'Avdelningar' }, TABS.map(([id, name]) => h('button', { class: 'tab' + (id === 'logg' ? ' ic' : ''), type: 'button', role: 'tab', 'aria-selected': String(tab === id), 'aria-label': id === 'logg' ? 'Logg' + (dot ? ', nytt sedan sist' : '') : null, onclick: () => go(id) }, id === 'logg' ? [svg(I.log), dot && h('span', { class: 'dot' })] : name))), delrad()),
       h('main', { class: 'w' }, body, h('p', { class: 'foot' }, `Inloggad som ${D.jag?.namn || ''}. `, !DC && h('a', { href: '/auth/logout' }, 'Logga ut'), ' · ', h('button', { type: 'button', onclick: () => { intro = true; draw(); } }, 'Så fungerar arkivet'))),
       !sheet && !intro && h('button', { class: 'fab', type: 'button', 'aria-label': 'Lägg till något', onclick: openSheet }, svg(I.plus, 26, 2)),

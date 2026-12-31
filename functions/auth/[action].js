@@ -9,7 +9,7 @@ export async function onRequestGet({ request, env, params }) {
   if (url.hostname === 'www.dbget.al') return Response.redirect('https://dbget.al' + url.pathname + url.search, 302);
 
   if (params.action === 'logout')
-    return new Response(null, { status: 302, headers: { Location: '/inloggad', 'Set-Cookie': setCookie('dbg_s', '', 0) } });
+    return new Response(null, { status: 302, headers: { Location: '/', 'Set-Cookie': setCookie('dbg_s', '', 0) } });
 
   if (!env.DISCORD_CLIENT_SECRET) return page('Inte klart', '<h1>Inte klart än</h1><p>Nyckeln från Discord saknas.</p>', 503);
 

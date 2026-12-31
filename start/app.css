@@ -1,0 +1,33 @@
+:root{color-scheme:light;--bg:#e8ece4;--card:#f5f7f1;--ink:#1d2a24;--soft:#58675e;--line:#b7c3b6;--dash:#93a394;--gold:#7a5408}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 "Alegreya Sans","Segoe UI",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+a{color:var(--ink)}:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.w{max-width:40rem;margin-inline:auto;padding-inline:16px}
+header{padding-top:26px}
+h1{margin:0;font:700 34px/1.1 Alegreya,Georgia,serif}
+.lead{margin:5px 0 0;color:var(--soft)}.hint{margin:8px 0 0;font-size:14.5px;color:var(--soft)}
+.linje{position:relative;margin-top:20px}
+.linje ol{list-style:none;margin:0;padding:0}
+.ar{position:absolute;left:0;width:64px;border-top:1px solid #d3dbd0;padding-top:4px;font-size:14px;line-height:18px;color:var(--soft)}
+.sk{position:absolute;left:44px;width:8px;border-radius:4px;background:#8a9b8c}
+.sk.las{background:var(--ink)}.sk.sido{left:56px;width:5px}
+.kort,.rad{position:absolute;left:70px;right:0}
+.kort{background:var(--card);border:1px solid var(--dash);border-radius:8px;overflow:hidden;display:flex;flex-direction:column}
+.kort.bild{padding-right:94px}
+.kort img{position:absolute;right:0;top:0;width:94px;height:100%;object-fit:cover}
+.in{flex:1;min-height:0;padding:9px 10px 6px 12px;text-decoration:none}
+.in:hover b{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+.in:focus-visible,.fot:focus-visible{outline-offset:-3px}
+.pg{display:block;font-size:13px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--gold)}
+.in b{display:block;font:700 20px/1.12 Alegreya,Georgia,serif}
+.sm{display:block;margin-top:4px;font-size:14px;line-height:1.3;color:var(--soft)}
+.fot{flex:none;display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:48px;border-top:1px solid #cdd6cc;padding:4px 8px 4px 12px;font-size:14.5px;line-height:1.25;font-weight:700;text-decoration:none}
+.fot svg{flex:none}.fot.tyst{font-size:14px;line-height:1.3;font-weight:400;color:var(--soft)}
+.rad{padding-left:12px}
+.rad div{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px;line-height:26px}
+.rad b{font:700 17px/26px Alegreya,Georgia,serif;color:#33443b}
+.rad span{font-size:14px;color:var(--soft);white-space:nowrap}
+.rad p{margin:0;font-size:14px;line-height:1.35;color:var(--soft)}
+.foot{margin:0;padding:24px 0 40px;font-size:14px;color:var(--soft)}.foot a{color:var(--soft);display:inline-block;padding:10px 0;margin:-10px 0}
+.wait{padding:30vh 24px 0;text-align:center;color:var(--soft)}
+@media (max-width:359px){.rad div{gap:4px}.rad span{font-size:12px}.rad b{font-size:14px}.kort.bild{padding-right:70px}.kort img{width:70px}}
