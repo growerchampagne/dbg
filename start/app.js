@@ -42,7 +42,7 @@
     const rad = (r) => h('li', { class: 'rad', style: `top:${r.topp}px;height:${r.hojd}px` }, h('div', {}, h('b', {}, r.namn), h('span', {}, r.datum)), r.rad && h('p', {}, r.rad));
 
     app.replaceChildren(
-      h('header', { class: 'w' }, h('h1', {}, h('img', { class: 'logga', src: '/start/logo.svg', alt: 'DBG et al.', width: 206, height: 130 })), h('p', { class: 'lead' }, 'Allt vi har spelat, sedan ' + Math.floor(forst)), h('p', { class: 'hint' }, 'Kampanjerna med ljus ruta går att läsa.')),
+      h('header', { class: 'w' }, h('h1', {}, h('img', { class: 'logga', src: '/start/logo.svg', alt: 'DBG et. al', width: 140, height: 88 })), h('p', { class: 'lead' }, 'Allt vi har spelat, sedan ' + Math.floor(forst)), h('p', { class: 'hint' }, 'Kampanjerna med ljus ruta går att läsa.')),
       h('main', { class: 'w' }, h('div', { class: 'linje', style: `height:${botten}px` },
         h('div', { 'aria-hidden': 'true' }, linjer, alla.map((r) => skena(r, !!r.under))),
         h('ol', {}, huvud.map((r) => (r.las ? ruta(r) : rad(r))))),
