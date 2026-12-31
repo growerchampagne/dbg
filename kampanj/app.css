@@ -151,3 +151,10 @@ details.om{margin-top:10px;font-size:14.5px;color:var(--soft)}details.om summary
 
 /* Vägen tillbaka till startsidan. */
 .hemat{display:inline-block;padding:10px 12px 10px 0;margin:-10px 0;color:var(--soft);text-decoration:none}.hemat img{width:17px;height:22px;vertical-align:-5px;margin:0 2px}.hemat:hover{text-decoration:underline}
+/* Rollformulär som små bilder hos figuren. En ligger till höger om texten, flera på rad ovanför. */
+.figur{display:flow-root}
+.formular{float:right;margin:2px 0 8px 14px}.formular.flera{float:none;display:flex;gap:10px;margin:2px 0 12px;overflow-x:auto}
+.form{flex:none;display:block;width:96px;padding:0;border:0;background:none;color:var(--soft);font:14px/1.3 "Alegreya Sans",system-ui,sans-serif;text-align:center;cursor:zoom-in}
+.form img{display:block;width:96px;height:128px;object-fit:cover;object-position:50% 45%;border:1px solid var(--dash);border-radius:6px;background:#dfe5dc}
+.form span{display:block;padding-top:4px}
+.lb.stor{padding:6px}.lb.stor img{max-height:calc(100dvh - 48px)}.lb.stor span{margin-top:6px}

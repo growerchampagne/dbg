@@ -57,7 +57,8 @@
     D.forsta = datum[0] || '9999'; D.sista = datum[datum.length - 1] || '9999';
     D.prolog = D.mellan.some((m) => m.datum < D.forsta); D.epilog = D.epilog || D.mellan.some((m) => m.datum > D.sista);
     D.vid = new Map(); D.ovikt = new Set();
-    for (const t of D.tillagt) { const k = key(t.hem.typ, t.hem.id); if ((t.text || '').startsWith(OVIKT)) { D.ovikt.add(nkey(t.text.slice(OVIKT.length), k)); continue; } D.vid.set(k, [...(D.vid.get(k) || []), t]); }
+    for (const t of D.tillagt) { const k = key(t.hem.typ, t.hem.id); if (t.status === 'invavt' && t.url && /^rollformulär/i.test(t.text || '')) continue; // syns redan hos figuren
+      if ((t.text || '').startsWith(OVIKT)) { D.ovikt.add(nkey(t.text.slice(OVIKT.length), k)); continue; } D.vid.set(k, [...(D.vid.get(k) || []), t]); }
     linkTo = new Map(); const words = [];
     for (const n of D.namn) {
       if (!['rollfigur', 'plats', 'person'].includes(n.typ) || /^[”"]/.test(n.namn)) continue;
@@ -124,12 +125,20 @@
   const passChips = (nrs) => nrs && nrs.length ? h('div', { class: 'chips', role: 'group', 'aria-label': 'Pass' }, nrs.map((nr) => { const p = D.passNr.get(nr); return p && h('button', { class: 'chip', type: 'button', 'aria-label': 'Pass ' + nr, onclick: () => go('pass', 'pass', p.id) }, nr); })) : null;
   const pics = (list) => list && list.length ? h('div', { class: 'pics' }, list.filter((b) => b.url).map((b) => h('button', { class: 'pic', type: 'button', 'aria-label': 'Visa bilden' + (b.text ? ': ' + b.text : ''), onclick: () => { light = b; draw(); } }, h('img', { src: b.url, alt: b.text || '', loading: 'lazy' })))) : null;
 
+  // Rollformulär: små bilder uppe till höger hos figuren, märkta med vilket pass de är från. Bildens text börjar med "Rollformulär · " (Rasmus, 2026-12-31).
+  const FORM = 'Rollformulär · ', arForm = (b) => (b.text || '').startsWith(FORM);
+  const formular = (n) => {
+    const list = (n.bilder || []).filter((b) => b.url && arForm(b)); if (!list.length) return null;
+    return h('div', { class: 'formular' + (list.length > 1 ? ' flera' : '') }, list.map((b) => h('button', { class: 'form', type: 'button', 'aria-label': `Visa rollformuläret för ${n.namn}, ${b.text.slice(FORM.length)}`, onclick: () => { light = { url: b.url, text: n.namn + ' · ' + b.text.slice(FORM.length), stor: true }; draw(); } },
+      h('img', { src: b.url, alt: '', loading: 'lazy' }), h('span', {}, b.text.slice(FORM.length)))));
+  };
+
   // ---- tillagt ----
   const hemText = (t) => t.hem.typ === 'pass' ? (() => { const p = D.passAv.get(t.hem.id); return p ? (p.nr ? `Pass ${p.nr} · ` : '') + p.titel : 'Ett pass'; })() : t.hem.typ === 'namn' ? (D.namnAv.get(t.hem.id)?.namn || 'Ett namn') : 'Inget särskilt';
   const addItem = (t, where) => h('li', {},
     t.text && (t.text.startsWith(OVIKT) ? h('p', {}, 'Sa att det här ser ok ut: ', h('i', {}, t.text.slice(OVIKT.length))) : h('p', {}, linkify(t.text))),
     t.url && h('img', { src: t.url, alt: t.text ? '' : 'Bild från ' + t.vem, loading: 'lazy' }),
-    h('div', { class: 'by' }, t.vem, ' · ', day(t.nar, { day: 'numeric', month: 'long' }), t.status === 'invavt' && ' · infört i texten',
+    h('div', { class: 'by' }, t.vem, ' · ', day(t.nar, { day: 'numeric', month: 'long' }), t.status === 'invavt' && ' · infört i arkivet',
       where && [' · ', t.hem.typ === 'kampanj' ? hemText(t) : h('button', { class: 'hem', type: 'button', onclick: () => (t.hem.typ === 'pass' ? go('pass', 'pass', t.hem.id) : go(TAB_OF[D.namnAv.get(t.hem.id)?.typ] || 'platser', 'namn', t.hem.id)) }, hemText(t))],
       t.mitt && t.status === 'nytt' && h('button', { type: 'button', disabled: busy, onclick: () => remove(t.id) }, (t.text || '').startsWith(OVIKT) ? 'Ångra' : 'Ta bort')));
   function adds(typ, id) {
@@ -200,7 +209,7 @@
       if (!it.p.nr && it.p.datum > D.sistaNr) epilog();
       else if (it.p.del != null && it.p.del !== del) {
         del = it.p.del; const d = D.delAv.get(del);
-        if (d) out.push(h('h2', { class: 'grp', id: 'del-' + d.id, 'data-del': 'del-' + d.id }, `Del ${d.ordning} · ${d.namn}`), h('p', { class: 'sub', style: 'margin-top:2px' }, [d.text, d.eget, d.fran && `pass ${d.fran}–${d.till}`].filter(Boolean).join(' · ')));
+        if (d) out.push(h('h2', { class: 'grp', id: 'del-' + d.id, 'data-del': 'del-' + d.id }, d.namn === D.kampanj.namn ? `Del ${d.ordning}` : `Del ${d.ordning} · ${d.namn}`), h('p', { class: 'sub', style: 'margin-top:2px' }, [d.text, d.eget, d.fran && `pass ${d.fran}–${d.till}`].filter(Boolean).join(' · ')));
       }
       out.push(passCard(it.p));
     }
@@ -221,8 +230,8 @@
   function tabFigurer() {
     const k = D.kampanj;
     return [sec('Rollpersoner', 'Figurerna och de som spelade dem. Tryck på ett passnummer för att läsa kvällen.'),
-      D.namn.filter((n) => n.typ === 'rollfigur').map((n) => h('article', { class: 'card', id: 'm-namn-' + n.id, 'data-mal': 'namn:' + n.id, 'data-label': n.namn },
-        h('div', { class: 'meta' }, [n.spelare, n.vad].filter(Boolean).join(' · ')), h('h3', { class: 'ttl' }, n.namn), h('p', { class: 'txt' }, marked(n.text, n.id, 'namn:' + n.id)), pics(n.bilder), passChips(n.pass), adds('namn', n.id))),
+      D.namn.filter((n) => n.typ === 'rollfigur').map((n) => h('article', { class: 'card figur', id: 'm-namn-' + n.id, 'data-mal': 'namn:' + n.id, 'data-label': n.namn }, formular(n),
+        h('div', { class: 'meta' }, [n.spelare, n.vad].filter(Boolean).join(' · ')), h('h3', { class: 'ttl' }, n.namn), h('p', { class: 'txt' }, marked(n.text, n.id, 'namn:' + n.id)), pics((n.bilder || []).filter((b) => !arForm(b))), passChips(n.pass), adds('namn', n.id))),
       h('h2', { class: 'grp' }, 'Bakom skärmen'),
       h('article', { class: 'card' }, h('div', { class: 'meta' }, 'Spelledare'), h('h3', { class: 'ttl' }, k.sl + (k.sl_kallas ? `, ”${k.sl_kallas}”` : '')), k.sl_text && h('p', { class: 'txt' }, k.sl_text))];
   }
@@ -231,7 +240,7 @@
     const out = []; let cur;
     for (const n of list) {
       const first = n.pass && n.pass.length ? Math.min(...n.pass) : null, d = first ? D.delar.find((x) => x.fran <= first && first <= x.till) : null, id = d ? d.id : 0;
-      if (id !== cur) { cur = id; out.push(h('h2', { class: 'grp', id: d ? 'del-' + d.id : null, 'data-del': d ? 'del-' + d.id : '' }, d ? `Del ${d.ordning} · ${d.namn}` : rest)); }
+      if (id !== cur) { cur = id; out.push(h('h2', { class: 'grp', id: d ? 'del-' + d.id : null, 'data-del': d ? 'del-' + d.id : '' }, d ? d.namn === D.kampanj.namn ? `Del ${d.ordning}` : `Del ${d.ordning} · ${d.namn}` : rest)); }
       out.push(nameRow(n));
     }
     return out;
@@ -264,7 +273,7 @@
     }
     const t = e.t, ok = (t.text || '').startsWith(OVIKT);
     return h('li', {}, h('span', { class: 'li' }, svg(ok ? '<path d="M5 12l5 5 9-10"/>' : I.plus, 16, 2)),
-      h('div', { class: 'vad' }, h('b', {}, t.vem), ok ? [' sa att det här ser ok ut: ', h('i', {}, t.text.slice(OVIKT.length))] : ' lade till' + (t.url && !t.text ? ' en bild' : ''), t.status === 'invavt' && ' · infört i texten',
+      h('div', { class: 'vad' }, h('b', {}, t.vem), ok ? [' sa att det här ser ok ut: ', h('i', {}, t.text.slice(OVIKT.length))] : ' lade till' + (t.url && !t.text ? ' en bild' : ''), t.status === 'invavt' && ' · infört i arkivet',
         !ok && t.text && h('p', {}, linkify(t.text)), t.url && h('img', { src: t.url, alt: t.text ? '' : 'Bild från ' + t.vem, loading: 'lazy' }),
         t.hem.typ === 'kampanj' ? h('span', { class: 'hem' }, 'Inget särskilt') : h('button', { class: 'hem', type: 'button', onclick: () => tillHem(t) }, hemText(t) + ' ›'),
         t.mitt && t.status === 'nytt' && h('button', { class: 'gor', type: 'button', disabled: busy, onclick: () => remove(t.id) }, ok ? 'Ångra' : 'Ta bort')),
@@ -395,7 +404,7 @@
       note && noteView(),
       sheet && sheetView(),
       intro && !sheet && introView(),
-      light && h('button', { class: 'lb', type: 'button', 'aria-label': 'Stäng bilden', onclick: () => { light = null; draw(); } }, h('img', { src: light.url, alt: light.text || '' }), light.text && h('span', {}, light.text))].flat(Infinity).filter((x) => x != null && x !== false && x !== ''));
+      light && h('button', { class: 'lb' + (light.stor ? ' stor' : ''), type: 'button', 'aria-label': 'Stäng bilden', onclick: () => { light = null; draw(); } }, h('img', { src: light.url, alt: light.text || '' }), light.text && h('span', {}, light.text))].flat(Infinity).filter((x) => x != null && x !== false && x !== ''));
     if (sheet) { const t = document.getElementById('nytt'); t.value = sheet.text; if (sel) { t.focus({ preventScroll: true }); t.setSelectionRange(...sel); } }
     scrollTo(0, y);
     const nav = document.querySelector('nav.tabs');
