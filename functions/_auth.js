@@ -22,9 +22,9 @@ export async function verify(env, token) {
 export const cookie = (req, name) => (req.headers.get('Cookie') || '').split(/;\s*/).find((c) => c.startsWith(name + '='))?.slice(name.length + 1);
 export const setCookie = (name, value, maxAge) => `${name}=${value}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`;
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-export function page(title, body, status = 200) {
-  return new Response(`<!doctype html><html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${title}</title>
-<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#1d1712;color:#f1e6d2;font:18px/1.5 Georgia,serif}main{max-width:26rem;padding:2rem;text-align:center}h1{font-size:1.8rem;margin:.5rem 0}img{width:96px;height:96px;border-radius:50%}a.b{display:inline-block;margin-top:1rem;padding:.75rem 1.25rem;border-radius:8px;background:#5865f2;color:#fff;text-decoration:none;font-family:system-ui,sans-serif}a{color:#e2b866}small{opacity:.75}</style><main>${body}</main></html>`,
+export function page(title, body, status = 200, head = '') {
+  return new Response(`<!doctype html><html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${title}</title>${head}
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#e8ece4;color:#1d2a24;font:18px/1.5 Georgia,serif}main{max-width:26rem;padding:2rem;text-align:center}h1{font-size:1.8rem;margin:.5rem 0}img{width:96px;height:96px;border-radius:50%}img.logga{width:230px;height:auto;border-radius:0}a.b{display:inline-block;margin-top:1rem;padding:.75rem 1.25rem;border-radius:8px;background:#5865f2;color:#fff;text-decoration:none;font-family:system-ui,sans-serif}a{color:#1d2a24}small{opacity:.75}</style><main>${body}</main></html>`,
     { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'private, no-store' } });
 }
 

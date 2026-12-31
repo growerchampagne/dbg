@@ -4,8 +4,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 "Alegreya Sans
 a{color:var(--ink)}:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .w{max-width:40rem;margin-inline:auto;padding-inline:16px}
 header{padding-top:26px}
-h1{margin:0;font:700 34px/1.1 Alegreya,Georgia,serif}
-.lead{margin:5px 0 0;color:var(--soft)}.hint{margin:8px 0 0;font-size:14.5px;color:var(--soft)}
+h1{margin:0;font:700 34px/1.1 Alegreya,Georgia,serif}.logga{display:block;width:206px;height:auto;margin-left:-1px}
+.lead{margin:14px 0 0;color:var(--soft)}.hint{margin:8px 0 0;font-size:14.5px;color:var(--soft)}
 .linje{position:relative;margin-top:20px}
 .linje ol{list-style:none;margin:0;padding:0}
 .ar{position:absolute;left:0;width:64px;border-top:1px solid #d3dbd0;padding-top:4px;font-size:14px;line-height:18px;color:var(--soft)}
