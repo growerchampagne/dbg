@@ -10,10 +10,10 @@ h1{margin:0;font:700 34px/1.1 Alegreya,Georgia,serif}.logga{display:block;width:
 .linje ol{list-style:none;margin:0;padding:0}
 .ar{position:absolute;left:0;width:64px;border-top:1px solid #d3dbd0;padding-top:4px;font-size:14px;line-height:18px;color:var(--soft)}
 .sk{position:absolute;left:44px;width:8px;border-radius:4px;background:#8a9b8c}
-.sk.las{background:var(--ink)}/* pågår: streckad */.sk.nu{border-radius:2px;background:repeating-linear-gradient(to bottom,#8a9b8c 0 7px,transparent 7px 11px)}.sk.nu.las{background:repeating-linear-gradient(to bottom,var(--ink) 0 7px,transparent 7px 11px)}.sk.sido{left:56px;width:5px}
+.sk.las{background:var(--ink)}.sk.sido{left:56px;width:5px}
 .kort,.rad{position:absolute;left:70px;right:0}
 .kort{background:var(--card);border:1px solid var(--dash);border-radius:8px;overflow:hidden;display:flex;flex-direction:column}
-.kort.nu{border:2px dashed #6f8272}
+.kort.nu{border:2px dotted var(--dash)}
 .kort.bild{padding-right:94px}
 .kort img{position:absolute;right:0;top:0;width:94px;height:100%;object-fit:cover}
 .in{flex:1;min-height:0;padding:9px 10px 6px 12px;text-decoration:none}
