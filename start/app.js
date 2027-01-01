@@ -16,10 +16,10 @@
     const forst = Math.min(...alla.map((r) => r.tid[0][0])), y = (t) => Math.round((nu - t) * AR);
     const huvud = alla.filter((r) => !r.under).map((r) => ({ ...r, las: r.pass > 0, topp: y(r.tid[r.tid.length - 1][1]), slut: y(r.tid[0][0]), med: alla.filter((m) => m.under === r.id) })).sort((a, b) => a.topp - b.topp);
 
-    // Kampanjer med text ligger exakt i skala. De andra är bara rader, som får flytta sig lite för att inte krocka.
+    // Kampanjer med text ligger i skala, men flyttas ned om den förra rutan är i vägen. De andra är bara rader, som får flytta sig lite för att inte krocka.
     let golv = 0;
     for (let i = 0; i < huvud.length;) {
-      if (huvud[i].las) { huvud[i].hojd = Math.max(84, huvud[i].slut - huvud[i].topp); golv = huvud[i].topp + huvud[i].hojd + 4; i++; continue; }
+      if (huvud[i].las) { if (i && huvud[i - 1].las) huvud[i].topp = Math.max(golv + 4, huvud[i].topp); huvud[i].hojd = Math.max(84, huvud[i].slut - huvud[i].topp); golv = huvud[i].topp + huvud[i].hojd + 4; i++; continue; }
       const grupp = []; while (i < huvud.length && !huvud[i].las) grupp.push(huvud[i++]);
       for (const r of grupp) { r.hojd = r.rad ? 68 : 28; r.topp = Math.max(golv, r.topp); golv = r.topp + r.hojd; }
       let tak = i < huvud.length ? huvud[i].topp - 2 : Infinity;

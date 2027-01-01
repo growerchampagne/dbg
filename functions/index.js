@@ -13,6 +13,6 @@ export async function onRequestGet({ request, env }) {
       '<meta property="og:title" content="DBG et. al"><meta property="og:description" content="Allt vi har spelat, sedan 2008"><meta property="og:url" content="https://dbget.al/"><meta property="og:image" content="https://dbget.al/start/dela.png">');
   return new Response(`<!doctype html><html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><title>DBG et. al</title>${GAMMAL}
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@700&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="/start/app.css?v=3">
-<body><div id="app"><p class="wait">Hämtar arkivet …</p></div><script src="/start/app.js?v=3"></script></body></html>`,
+<body><div id="app"><p class="wait">Hämtar arkivet …</p></div><script src="/start/app.js?v=4"></script></body></html>`,
     { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'private, no-store', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY' } });
 }
