@@ -32,8 +32,8 @@
       const t = Math.max(0, y(ar + 1)); // årets överkant
       linjer.push(h('div', { class: 'ar', style: `top:${t}px` }, ar === Math.floor(nu) && y(ar) < 24 ? '' : ar));
     }
-    const skena = (r, spar) => r.tid.map(([a, b]) => h('i', { class: 'sk' + (r.pass > 0 ? ' las' : '') + (spar ? ' sido' : ''), style: `top:${y(b)}px;height:${Math.max(6, y(a) - y(b))}px` }));
-    const ruta = (r) => h('li', { class: 'kort' + (r.url ? ' bild' : ''), style: `top:${r.topp}px;height:${r.hojd}px` },
+    const skena = (r, spar) => r.tid.map(([a, b]) => h('i', { class: 'sk' + (r.pass > 0 ? ' las' : '') + (spar ? ' sido' : '') + (b === nu ? ' nu' : ''), style: `top:${y(b)}px;height:${Math.max(6, y(a) - y(b))}px` }));
+    const ruta = (r) => h('li', { class: 'kort' + (r.url ? ' bild' : '') + (r.pagar ? ' nu' : ''), style: `top:${r.topp}px;height:${r.hojd}px` },
       h('a', { class: 'in', href: '/' + r.id }, r.pagar && h('span', { class: 'pg' }, 'Pågår'), h('b', {}, r.namn),
         h('span', { class: 'sm' }, [r.under_rad || r.system, r.sl && 'SL ' + r.sl].filter(Boolean).join(' · '), h('br'), r.pass + ' pass')),
       r.lank && h('a', { class: 'fot', href: r.lank.till }, h('span', {}, r.lank.text), pil()),
